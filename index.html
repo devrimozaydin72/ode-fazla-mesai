@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ODE Fazla Mesai Optimizasyon Programı</title>
+<style>
+:root{
+  color-scheme: light;
+  --yel:#FCBB30; --gold:#C88A12; --ink:#1d1d1b; --ink2:#666; --plane:#f6f6f4; --card:#fff; --line:#e7e7e7; --axis:#c2c2c2;
+  --hdr:#3a3a3a; --in:#fff6dc; --inb:#0b3ea8;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;
+  --good:#0aac23; --goodtxt:#006c10; --bad:#dc3c3d; --warn:#fbb315;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--plane);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header.top{background:#fff;display:flex;align-items:center;gap:20px;padding:14px 24px 12px;flex-wrap:wrap}
+header.top .logo svg{height:56px;width:auto;display:block}
+header.top h1{font-size:22px;margin:0;line-height:1.2}
+header.top .sub{color:var(--ink2);font-size:13px}
+header.top .period{color:var(--gold);font-weight:700;font-size:13px;margin-top:2px}
+header.top .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.bar{height:5px;background:var(--yel)}
+nav.tabs{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:2px;padding:0 16px;overflow-x:auto;position:sticky;top:0;z-index:20}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:11px 14px;font:inherit;color:var(--ink2);cursor:pointer;white-space:nowrap}
+nav.tabs button:hover{color:var(--ink);background:#fafafa}
+nav.tabs button.on{color:var(--ink);font-weight:700;border-bottom-color:var(--yel)}
+main{padding:20px 24px 40px;max-width:1500px;margin:0 auto}
+section.tab{display:none}
+section.tab.on{display:block}
+.btn{background:#fff;border:1px solid #cfcfcf;border-radius:6px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.btn:hover{background:#f5f5f5}
+.btn.pri{background:var(--yel);border-color:var(--gold);font-weight:700}
+.btn.pri:hover{background:#f6ae12}
+.btn.sm{padding:3px 8px;font-size:12px}
+.btn.del{color:#b00;border-color:#e5bcbc}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 4px}
+.card h3{font-size:14px;margin:0 0 10px;padding:4px 8px;background:var(--yel);border-radius:4px;display:inline-block}
+.muted{color:var(--ink2);font-size:12.5px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}
+.kpi{background:#fff;border:1px solid var(--line);border-top:3px solid var(--yel);border-radius:8px;padding:12px 14px;text-align:center}
+.kpi .l{color:var(--ink2);font-size:12.5px}
+.kpi .v{font-size:26px;font-weight:700;margin:2px 0}
+.kpi .s{color:var(--ink2);font-size:12px}
+.kpi.alert .v{color:var(--bad)}
+.form{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:8px 14px;align-items:center}
+.form label{font-size:13px}
+.form .note{grid-column:2;color:var(--ink2);font-size:12px;margin-top:-4px}
+input,select,textarea{font:inherit;font-size:13px;border:1px solid #cfcfcf;border-radius:5px;padding:5px 7px;background:var(--in);color:var(--inb)}
+input[type=number]{width:110px}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--gold)}
+input:focus,select:focus{outline:2px solid var(--yel);outline-offset:0}
+.calc{background:#f2f2f2;color:var(--ink);border:1px solid #e2e2e2;border-radius:5px;padding:5px 8px;display:inline-block;min-width:110px}
+.days{display:flex;gap:10px;flex-wrap:wrap}
+.days label{display:flex;align-items:center;gap:4px;font-size:13px}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+table.t th{background:var(--hdr);color:#fff;font-weight:700;padding:7px 6px;text-align:center;border:1px solid #555;font-size:12.5px}
+table.t td{border:1px solid var(--line);padding:4px 6px;vertical-align:middle}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.t td.c{text-align:center}
+table.t tr.tot td{background:var(--yel);font-weight:700}
+table.t tbody tr:hover td{background:#fffbf0}
+table.t input[type=text],table.t select{width:100%}
+.tblwrap{overflow-x:auto}
+.ok{color:var(--goodtxt);font-weight:700}
+.badtxt{color:var(--bad);font-weight:700}
+.warnbox{background:#fff4f4;border:1px solid #f1c4c4;border-left:4px solid var(--bad);border-radius:6px;padding:8px 12px;margin:8px 0;font-size:13px}
+.infobox{background:#fffaf0;border:1px solid #f3e2b6;border-left:4px solid var(--yel);border-radius:6px;padding:8px 12px;margin:8px 0;font-size:13px}
+.reco{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:14px}
+.reco .big{font-size:22px;font-weight:700}
+.reco .hl{background:#e2efda;border-radius:4px;padding:0 8px}
+/* çizelge */
+.sched{border-collapse:separate;border-spacing:0;font-size:11.5px}
+.sched th,.sched td{border-right:1px solid #e4e4e4;border-bottom:1px solid #e4e4e4;text-align:center;padding:3px 2px;white-space:nowrap}
+.sched thead th{background:var(--hdr);color:#fff;font-weight:600;position:sticky;top:0;z-index:2}
+.sched thead tr:nth-child(2) th{top:22px}.sched thead tr:nth-child(3) th{top:44px}.sched thead tr:nth-child(4) th{top:66px}
+.sched .nm{position:sticky;left:0;background:#fff;text-align:left;padding:3px 8px;min-width:170px;z-index:1;font-size:12.5px}
+.sched thead .nm{background:var(--hdr);z-index:3}
+.sched .rl{position:sticky;left:170px;background:#fff;z-index:1;min-width:34px;font-weight:700}
+.sched thead .rl{background:var(--hdr);z-index:3}
+.sched td.d{min-width:40px;cursor:default}
+.sched th.hol{background:#c00000}.sched th.arf{background:#ffc000;color:#1d1d1b}.sched th.sun{background:var(--gold)}
+.sched td.sum{background:#f4f4f4;font-variant-numeric:tabular-nums;min-width:58px}
+.sched tr.cov td{background:#fafafa;font-size:11px}
+.sched tr.cov td.short{background:#f8cbad;color:#833c0c;font-weight:700}
+.sched tr.cov td.unmet{background:#c00000;color:#fff;font-weight:700}
+.c-a{background:#ddebf7}.c-b{background:#fff2cc}.c-c{background:#e4dfec}.c-g{background:#e2efda}
+.c-x{background:#f8cbad;color:#833c0c;font-weight:700}
+.c-y{color:#8a8a8a}.c-ht{background:#d9d9d9;color:#404040}.c-rt{background:#ffc7ce;color:#9c0006}
+.c-yi{background:#c6e0b4;color:#375623;font-weight:700}.c-is{background:#ff9999;color:#780000;font-weight:700}
+.c-mi{background:#bdd7ee;color:#1f4e79;font-weight:700}.c-ui{background:#ffe699;color:#7f6000;font-weight:700}.c-lv{background:#ededed;color:#404040;font-weight:700}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:4px 16px;font-size:12px;margin-top:10px}
+.legend span.k{display:inline-block;min-width:46px;text-align:center;border-radius:3px;padding:1px 4px;margin-right:6px;border:1px solid #e4e4e4}
+/* grafik */
+.viz{position:relative}
+.viz svg{display:block;width:100%;height:auto;overflow:visible}
+.viz .gl{stroke:#e7e7e7;stroke-width:1}
+.viz .ax{stroke:#c2c2c2;stroke-width:1}
+.viz text{font-size:11px;fill:#666;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.viz text.lbl{fill:#191919;font-weight:600}
+.lg{display:flex;gap:16px;font-size:12px;color:#666;margin:0 0 6px;flex-wrap:wrap}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+#tip{position:fixed;pointer-events:none;background:#fff;border:1px solid rgba(11,11,11,.12);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:6px;padding:8px 10px;font-size:12px;color:#191919;z-index:100;display:none;max-width:340px}
+#tip b{font-weight:700}
+#tip .row{display:flex;justify-content:space-between;gap:16px}
+#tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.heat td.v{text-align:right;font-variant-numeric:tabular-nums}
+.heat td.best{outline:3px solid var(--ink);outline-offset:-3px;font-weight:700}
+.heat td.no{background:#eee;color:#888;text-align:center}
+.steps{display:grid;grid-template-columns:28px 130px 1fr;gap:6px 10px;align-items:center;font-size:13px}
+.steps .no{background:var(--yel);border-radius:4px;text-align:center;font-weight:700}
+.steps a{color:var(--ink);font-weight:700;cursor:pointer;text-decoration:underline}
+.rules h3{margin-top:14px}
+.rules li{margin:4px 0}
+.foot{color:var(--ink2);font-size:12px;margin-top:20px;text-align:center}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  nav.tabs,header.top .acts,.noprint{display:none!important}
+  body{background:#fff}
+  main{padding:0;max-width:none}
+  section.tab{display:none!important}
+  section.tab.on{display:block!important}
+  .card{border:0;padding:0}
+  .sched{font-size:8px}.sched td.d{min-width:0}
+  .sched thead th{position:static}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo" aria-label="ODE logosu"><svg role="img" aria-label="ODE Yalıtım logosu" width="123" height="64" viewBox="0 0 123 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_1262_54380)">
+<mask id="mask0_1262_54380" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="111" y="0" width="8" height="7">
+<path d="M111.951 0.271362H118.241V6.67392H111.95L111.951 0.271362Z" fill="#FEFEFE"/>
+</mask>
+<g mask="url(#mask0_1262_54380)">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M117.54 3.49186C117.548 2.73282 117.344 2.1133 116.912 1.61666C116.447 1.09698 115.848 0.833304 115.128 0.825624C114.367 0.819224 113.77 1.07138 113.303 1.57954C112.868 2.06722 112.642 2.6829 112.633 3.44194C112.625 4.21634 112.83 4.84098 113.247 5.33506C113.699 5.84706 114.303 6.1197 115.076 6.12866C115.82 6.13506 116.423 5.87522 116.875 5.3645C117.317 4.87426 117.533 4.2445 117.54 3.49186ZM118.241 3.49954C118.231 4.42882 117.932 5.1853 117.344 5.79586C116.751 6.38978 115.986 6.6829 115.07 6.67394C114.124 6.6637 113.374 6.35394 112.786 5.74978C112.227 5.1405 111.941 4.37762 111.951 3.43554C111.96 2.51138 112.262 1.74978 112.848 1.15714C113.438 0.546584 114.206 0.261144 115.135 0.271384C116.053 0.280344 116.81 0.581144 117.39 1.19938C117.967 1.80354 118.249 2.56642 118.241 3.49954ZM114.469 3.28578L115.132 3.29346C115.385 3.29474 115.567 3.27298 115.694 3.21026C115.857 3.12962 115.949 2.9709 115.95 2.7341C115.954 2.42178 115.699 2.2605 115.173 2.2541L114.479 2.2477L114.469 3.28578ZM114.464 3.78754L114.449 5.30562L113.853 5.29922L113.89 1.74722L115.226 1.76002C116.096 1.77026 116.524 2.10946 116.517 2.78658C116.51 3.37538 116.201 3.69282 115.593 3.75042L116.578 5.3261L115.895 5.3197L115.006 3.79266L114.464 3.78754Z" fill="black"/>
+</g>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M68.5005 35.9462L63.2691 39.945L52.2248 24.7334L56.786 21.4387C59.8456 19.1334 62.3505 19.529 62.3505 19.529C62.3505 19.529 67.1808 19.936 70.0252 26.3462C72.9016 32.759 68.5005 35.9462 68.5005 35.9462ZM33.6069 37.2685C30.3999 43.5008 24.0872 42.7174 23.5824 42.7123C23.0699 42.7072 18.5304 41.8099 15.0685 34.3488C14.6342 33.4362 14.2972 32.9792 14.1358 30.4192C14.0076 28.6605 14.5099 25.1712 18.4446 22.5549C22.6535 19.7363 25.9886 20.4378 28.6741 22.5254C31.3647 24.6016 36.8613 31.0502 33.6069 37.2685ZM99.8219 39.1603L96.9596 35.3344L110.814 24.6912L111.911 21.8534L91.9614 28.4646L88.9057 24.9984L105.822 12.1715L106.917 9.33376L83.1759 21.6704C82.6067 19.4478 81.5982 17.3614 80.2098 15.5341C76.129 10.1107 72.3647 8.41344 66.9489 8.70784C61.5215 9.02144 58.0224 11.1821 58.0224 11.1821L46.4617 19.5174C45.0423 16.5853 42.9995 13.9979 40.4757 11.936C35.2098 7.65952 25.8336 7.07072 15.5618 12.9971C5.29 18.9171 1.99335 27.9027 1.39244 28.8218C0.790253 29.7318 -1.62618 36.3021 1.78707 43.5469C7.58088 55.8195 16.9763 56.023 21.9603 55.5878C25.2403 55.3101 38.8639 50.8864 45.2958 39.2717L56.6938 54.8493L74.8913 41.3158C77.1053 39.8259 78.721 38.2374 79.9074 36.7424L93.1517 54.8326L121.788 33.4387L122.883 30.601L99.8206 39.159L99.8219 39.1603Z" fill="#C88A12"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M69.5975 33.1098L64.3661 37.1085L53.3217 21.897L57.883 18.601C60.9426 16.2957 63.4475 16.6925 63.4475 16.6925C63.4475 16.6925 68.2765 17.0996 71.1221 23.5085C73.9973 29.9213 69.5975 33.1098 69.5975 33.1098ZM34.7026 34.4308C31.4969 40.6631 25.1829 39.881 24.6794 39.8759C24.1669 39.8708 19.6274 38.9722 16.1642 31.5124C15.7311 30.5985 15.3929 30.1415 15.2327 27.5828C15.1046 25.8228 15.6056 22.3348 19.5403 19.7172C23.7505 16.8999 27.0856 17.6001 29.7711 19.689C32.4617 21.7639 37.9583 28.2138 34.7039 34.4308H34.7026ZM122.883 30.6023L118.13 23.5508L100.918 36.3239L98.0553 32.4967L111.911 21.8535L106.854 15.5175L93.0584 25.6269L90.0014 22.1607L106.918 9.3351L101.85 2.69958L83.5951 16.7591C83.0182 15.3088 82.2485 13.9428 81.3068 12.6977C77.226 7.2743 73.3246 5.3735 68.1304 5.64742C62.6377 5.7319 57.391 9.59494 57.391 9.59494L47.5574 16.6849C46.1383 13.7525 44.0959 11.1648 41.5727 9.10214C36.3067 4.82438 26.9305 4.23558 16.6588 10.162C6.38699 16.0833 3.09033 25.0689 2.48814 25.9866C1.88596 26.898 -0.530482 33.4669 2.88277 40.7117C8.67786 52.9857 18.072 53.1892 23.0573 52.7527C26.3373 52.4749 39.9596 48.0513 46.3927 36.4365L57.7895 52.0141L75.987 38.4807C78.201 36.9921 79.818 35.4023 81.0031 33.9073L94.2474 51.9975L122.883 30.6023Z" fill="#FCBB30"/>
+<mask id="mask1_1262_54380" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="123" height="64">
+<path d="M0 63.9937H122.885V0.272705H0V63.9937Z" fill="#FEFEFE"/>
+</mask>
+<g mask="url(#mask1_1262_54380)">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M14.4443 63.8746H15.6167V59.3639H14.4443V63.8746ZM17.5783 59.3639H18.7493L20.8941 62.121H20.907V59.3639H22.078V63.8746H20.9057L18.7609 61.1098H18.7481V63.8746H17.577L17.5783 59.3639ZM26.5137 60.5249C26.2991 60.3354 26.0236 60.2292 25.7373 60.2254C25.5207 60.2254 25.2337 60.3508 25.2337 60.6017C25.2337 60.859 25.5515 60.9729 25.7552 61.033L26.0537 61.1226C26.6739 61.3134 27.1646 61.6193 27.1646 62.354C27.1646 62.802 27.057 63.2628 26.6995 63.57C26.3395 63.8734 25.8744 63.9924 25.4182 63.9924C24.8455 63.9924 24.2959 63.8081 23.8359 63.4791L24.3381 62.5345C24.6303 62.7905 24.9711 63.0004 25.3785 63.0004C25.6476 63.0004 25.9461 62.8634 25.9461 62.546C25.9461 62.2234 25.4913 62.098 25.2337 62.0314C24.4996 61.8215 24.0153 61.6308 24.0153 60.7578C24.0153 59.8426 24.6674 59.2436 25.5694 59.2436C26.0294 59.2436 26.5791 59.3882 26.9788 59.6148L26.5137 60.5249ZM32.8251 59.3639V61.8996C32.8251 62.4743 32.8008 63.0606 32.3536 63.4906C31.9706 63.8554 31.3901 63.9937 30.8584 63.9937C30.3267 63.9937 29.7463 63.8554 29.3658 63.4906C28.9173 63.0606 28.8917 62.4743 28.8917 61.8996V59.3639H30.0641V61.7383C30.0641 62.3246 30.1063 62.9646 30.8584 62.9646C31.6118 62.9646 31.6528 62.3246 31.6528 61.7383V59.3639H32.8251ZM35.9347 62.8814H37.339V63.8746H34.7637V59.3639H35.9347V62.8814ZM40.8842 60.7578H40.8714L40.3871 62.1927H41.3608L40.8842 60.7578ZM40.0642 63.09L39.7541 63.8734H38.5113L40.2436 59.3639H41.5236L43.2199 63.8734H41.9707L41.6786 63.09H40.0642ZM46.3821 63.8734H45.2123V60.3572H44.2437V59.3639H47.3507V60.3572H46.3821V63.8734ZM50.1425 60.3559V61.1047H51.4635V62.098H50.1438V62.8814H51.5352V63.8734H48.9715V59.3639H51.5352V60.3572L50.1425 60.3559ZM55.9286 60.5249C55.714 60.3355 55.4385 60.2293 55.1522 60.2254C54.937 60.2254 54.65 60.3508 54.65 60.6017C54.65 60.859 54.9664 60.9729 55.1689 61.033L55.4687 61.1226C56.0901 61.3134 56.5808 61.6193 56.5808 62.354C56.5808 62.802 56.4732 63.2628 56.1132 63.57C55.7544 63.8734 55.2893 63.9924 54.8345 63.9924C54.2605 63.9924 53.7121 63.8081 53.2508 63.4791L53.7531 62.5345C54.0452 62.7905 54.3873 63.0004 54.7935 63.0004C55.0625 63.0004 55.3611 62.8634 55.3611 62.546C55.3611 62.2234 54.9062 62.098 54.65 62.0314C53.9145 61.8215 53.4302 61.6308 53.4302 60.7578C53.4302 59.8426 54.0824 59.2436 54.9844 59.2436C55.4456 59.2436 55.994 59.3882 56.3937 59.6148L55.9286 60.5249ZM63.3701 63.8734H62.1991V60.3572H61.2305V59.3639H64.3388V60.3572H63.3701V63.8734ZM68.8206 61.1047V59.3639H69.9929V63.8734H68.8206V62.0263H67.1293V63.8734H65.9583V59.3639H67.1293V61.1047H68.8206ZM73.1256 60.3559V61.1047H74.4453V62.098H73.1256V62.8814H74.5183V63.8734H71.9545V59.3639H74.517V60.3572L73.1256 60.3559ZM80.8541 60.3559V61.1047H82.1379V62.098H80.8541V63.8734H79.683V59.3639H82.2711V60.3572L80.8541 60.3559ZM88.0265 59.3639V61.8996C88.0265 62.4743 88.0022 63.0606 87.5537 63.4906C87.1719 63.8554 86.5928 63.9937 86.0598 63.9937C85.5281 63.9937 84.9477 63.8554 84.5659 63.4906C84.1174 63.0606 84.0931 62.4743 84.0931 61.8996V59.3639H85.2654V61.7383C85.2654 62.3246 85.3077 62.9646 86.0598 62.9646C86.8132 62.9646 86.8542 62.3246 86.8542 61.7383V59.3639H88.0265ZM91.7562 63.8734H90.5839V60.3572H89.6153V59.3639H92.7236V60.3572H91.755L91.7562 63.8734ZM98.2535 59.3639V61.8996C98.2535 62.4743 98.2291 63.0606 97.782 63.4906C97.3989 63.8554 96.8197 63.9937 96.2867 63.9937C95.755 63.9937 95.1746 63.8554 94.7941 63.4906C94.3456 63.0606 94.32 62.4743 94.32 61.8996V59.3639H95.4924V61.7383C95.4924 62.3246 95.5346 62.9646 96.2867 62.9646C97.0401 62.9646 97.0811 62.3246 97.0811 61.7383V59.3639H98.2535ZM101.362 61.385H101.477C101.864 61.385 102.288 61.321 102.288 60.8231C102.288 60.3265 101.865 60.2599 101.476 60.2599H101.362V61.385ZM103.937 63.8734H102.48L101.375 62.139H101.362V63.8734H100.191V59.3639H101.942C102.833 59.3639 103.508 59.7889 103.508 60.7514C103.508 61.3735 103.167 61.9124 102.521 62.0263L103.937 63.8734ZM106.623 60.3559V61.1047H107.942V62.098H106.623V62.8814H108.015V63.8734H105.452V59.3639H108.015V60.3572L106.623 60.3559Z" fill="black"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_1262_54380">
+<rect width="123" height="64" fill="white"/>
+</clipPath>
+</defs>
+</svg></div>
+  <div>
+    <h1>ODE Fazla Mesai Optimizasyon Programı</h1>
+    <div class="sub">Vardiya planlama • Fazla mesai hesabı • Toplam maliyet optimizasyonu</div>
+    <div class="period" id="hdrPeriod"></div>
+  </div>
+  <div class="acts">
+    <button class="btn" id="bSave" title="Tüm verileri JSON dosyası olarak indir">💾 Kaydet</button>
+    <button class="btn" id="bLoad" title="Daha önce kaydedilen JSON dosyasını yükle">📂 Yükle</button>
+    <button class="btn pri" id="bXlsx" title="Çizelge, maliyet ve optimizasyon sonuçlarını Excel dosyası olarak indir">⬇ Excel'e aktar</button>
+    <button class="btn" id="bPrint">🖨 Yazdır</button>
+    <button class="btn" id="bReset" title="Örnek verilere dön">↺ Örnek veri</button>
+    <input type="file" id="fLoad" accept=".json,application/json" hidden>
+  </div>
+</header>
+<div class="bar"></div>
+<nav class="tabs" id="tabs">
+  <button data-t="dash" class="on">Genel Bakış</button>
+  <button data-t="param">Parametreler</button>
+  <button data-t="staff">Personel</button>
+  <button data-t="leave">İzin / İstirahat</button>
+  <button data-t="hol">Resmi Tatiller</button>
+  <button data-t="sched">Vardiya Çizelgesi</button>
+  <button data-t="cost">Maliyet</button>
+  <button data-t="opt">Optimizasyon</button>
+  <button data-t="rules">Kurallar</button>
+</nav>
+<main>
+<!-- GENEL BAKIŞ -->
+<section class="tab on" id="t-dash">
+  <div class="kpis" id="kpis"></div>
+  <div id="dashWarn"></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Optimizasyon önerisi</h3>
+      <div id="dashReco"></div>
+      <p class="muted">Senaryolar planlı izinler hariç, örnek kadroyla hesaplanır. Ayrıntı: Optimizasyon sekmesi.</p>
+    </div>
+    <div class="card">
+      <h2>Kişi sayısına göre en düşük toplam maliyet</h2>
+      <div class="muted" style="margin-bottom:6px">Her kişi sayısı için en ucuz vardiya şekli; birim cinsinden</div>
+      <div class="viz" id="dashChart"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Nasıl kullanılır?</h3>
+    <div class="steps">
+      <div class="no">1</div><a data-go="param">Parametreler</a><div>Dönemi (aylık / haftalık), vardiya ihtiyacını, vardiya şeklini ve ücret katsayılarını girin.</div>
+      <div class="no">2</div><a data-go="staff">Personel</a><div>Personeli ve görevini girin: A = 00-08, B = 08-16, C = 16-24, G = gündüz, J = yedek (joker).</div>
+      <div class="no">3</div><a data-go="leave">İzin / İstirahat</a><div>Yıllık izin, istirahat (rapor), mazeret ve ücretsiz izinleri girin.</div>
+      <div class="no">4</div><a data-go="hol">Resmi Tatiller</a><div>Resmi tatil ve bayram listesini kontrol edin (tatil saatleri 2 katsayı ile ödenir).</div>
+      <div class="no">5</div><a data-go="sched">Vardiya Çizelgesi</a><div>Otomatik vardiya planını, 12 saatlik yedeklemeleri ve günlük kapsama kontrolünü görün.</div>
+      <div class="no">6</div><a data-go="cost">Maliyet</a><div>Kişi bazında baz ücret, fazla mesai ve tatil maliyetlerini inceleyin.</div>
+      <div class="no">7</div><a data-go="opt">Optimizasyon</a><div>Kişi sayısı ve vardiya şekli (6+1, 6+2 …) karşılaştırmasıyla en düşük toplam maliyetli seçeneği görün.</div>
+    </div>
+    <p class="muted">Veriler bu tarayıcıda otomatik saklanır. Başka bilgisayara taşımak için “Kaydet / Yükle” kullanın. Aynı hesaplama motoru Excel sürümünde de vardır (ODE_Fazla_Mesai_Optimizasyon_Programi.xlsx).</p>
+  </div>
+</section>
+
+<!-- PARAMETRELER -->
+<section class="tab" id="t-param">
+  <div class="grid2">
+    <div class="card">
+      <h3>1. Planlama dönemi</h3>
+      <div class="form">
+        <label>Planlama türü</label><select data-k="period.type"><option value="AY">Aylık</option><option value="HAFTA">Haftalık</option></select>
+        <label>Yıl</label><input type="number" min="2024" max="2100" data-k="period.year">
+        <label>Ay</label><select data-k="period.month" id="selMonth"></select>
+        <label>Hafta başlangıç tarihi</label><input type="date" data-k="period.weekStart">
+        <div class="note">Haftalık planda kullanılır; Pazartesi seçilmesi önerilir.</div>
+        <label>Dönem</label><div><span class="calc" id="pInfo"></span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>2. Personel ihtiyacı (her gün)</h3>
+      <div class="form">
+        <label>00-08 vardiyası (A) kişi sayısı</label><input type="number" min="0" max="10" data-k="req.A">
+        <label>08-16 vardiyası (B) kişi sayısı</label><input type="number" min="0" max="10" data-k="req.B">
+        <label>16-24 vardiyası (C) kişi sayısı</label><input type="number" min="0" max="10" data-k="req.C">
+        <label>Gündüz (G, 08-16) ek kişi sayısı</label><input type="number" min="0" max="10" data-k="req.G">
+        <label>Gündüz ihtiyacı olan günler</label><div class="days" id="gDays"></div>
+        <label>Resmi tatil / bayramlarda gündüz ihtiyacı</label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-k="gOnHolidays"> var</label>
+        <div class="note">İşaretli değilse gündüz personeli tam gün tatillerde çalışmaz (RT).</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>3. Vardiya şekli</h3>
+      <div class="form">
+        <label>Çalışma günü sayısı</label><input type="number" min="1" max="6" data-k="pattern.w">
+        <label>İzin (hafta tatili) günü sayısı</label><input type="number" min="1" max="6" data-k="pattern.r">
+        <label>Uygulanan vardiya şekli</label><div><span class="calc" id="patInfo"></span></div>
+        <div class="note">Örn. 6+1 = 6 gün çalışma, 1 gün izin; 6+2 = 6 gün çalışma, 2 gün izin. Çalışma günü en fazla 6.</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>4. Ücret ve fazla mesai</h3>
+      <div class="form">
+        <label>Aylık baz ücret saati</label><input type="number" min="0" step="1" data-k="baseHours">
+        <label>Normal saat ücreti (birim)</label><input type="number" min="0" step="0.01" data-k="hourly">
+        <div class="note">Personel listesinde ücret boş bırakılırsa bu değer kullanılır. Baz maaş = 225 × saat ücreti.</div>
+        <label>Fazla mesai katsayısı</label><input type="number" min="0" step="0.05" data-k="kOT">
+        <label>Bayram / resmi tatil mesaisi katsayısı</label><input type="number" min="0" step="0.05" data-k="kHol">
+        <label>Haftalık normal çalışma süresi (saat)</label><input type="number" min="1" step="0.5" data-k="weekHours">
+        <label>Fazla mesai hesaplama yöntemi</label><select data-k="otMethod" id="selMethod"></select>
+        <label>8 saatlik vardiyada ara dinlenme (saat)</label><input type="number" min="0" max="4" step="0.25" data-k="mola8">
+        <label>12 saatlik vardiyada ara dinlenme (saat)</label><input type="number" min="0" max="4" step="0.25" data-k="mola12">
+        <div class="note">Ara dinlenme çalışma süresinden düşülür (İş K. md.68: 7,5 saate kadar 30 dk, üzeri 1 saat).</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>5. İzin türleri</h3>
+      <table class="t" id="ltTable"></table>
+      <div class="noprint" style="margin-top:8px"><button class="btn sm" id="ltAdd">+ İzin türü ekle</button></div>
+      <p class="muted">Kodlar benzersiz olmalı; W, HT, RT, Y, A, B, C, G kodları sistemde ayrılmıştır.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PERSONEL -->
+<section class="tab" id="t-staff">
+  <div class="card">
+    <h3>Personel listesi</h3>
+    <p class="muted">Görev: <b>A</b> = 00-08, <b>B</b> = 08-16, <b>C</b> = 16-24, <b>G</b> = gündüz (08-16), <b>J</b> = yedek / joker (eksik vardiyayı tamamlar). Sabit hafta tatili boş bırakılırsa izin günleri vardiya şekline göre otomatik dağıtılır. En fazla 30 kişi (Excel sürümüyle uyumlu).</p>
+    <div class="tblwrap"><table class="t" id="staffTable"></table></div>
+    <div class="noprint" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="stAdd">+ Personel ekle</button>
+    </div>
+  </div>
+</section>
+
+<!-- İZİNLER -->
+<section class="tab" id="t-leave">
+  <div class="card">
+    <h3>İzin ve istirahat kayıtları</h3>
+    <p class="muted">İzindeki kişinin vardiyası önce boştaki yedek personelle, yoksa komşu vardiyalardaki iki kişinin 8 yerine 12 saat çalışmasıyla kapatılır.</p>
+    <div class="tblwrap"><table class="t" id="leaveTable"></table></div>
+    <div class="noprint" style="margin-top:10px"><button class="btn" id="lvAdd">+ İzin ekle</button></div>
+  </div>
+</section>
+
+<!-- TATİLLER -->
+<section class="tab" id="t-hol">
+  <div class="card">
+    <h3>Resmi tatil ve bayramlar</h3>
+    <p class="muted">2026–2027 resmi tatilleri girilmiştir (dini bayramlar Diyanet takvimine göre). Arife günleri 13:00 sonrası yarım gündür. Yeni yıllar için satır ekleyin.</p>
+    <div class="tblwrap"><table class="t" id="holTable"></table></div>
+    <div class="noprint" style="margin-top:10px"><button class="btn" id="hoAdd">+ Tatil ekle</button></div>
+  </div>
+</section>
+
+<!-- ÇİZELGE -->
+<section class="tab" id="t-sched">
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <h2 style="margin:0">Vardiya Çizelgesi</h2><span class="muted" id="schedInfo"></span>
+      <button class="btn sm noprint" style="margin-left:auto" onclick="window.print()">🖨 Çizelgeyi yazdır</button>
+    </div>
+    <div id="schedWarn"></div>
+    <div class="tblwrap" id="schedWrap" style="max-height:75vh;margin-top:8px"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</section>
+
+<!-- MALİYET -->
+<section class="tab" id="t-cost">
+  <div class="kpis" id="costKpis"></div>
+  <div class="card">
+    <h2>Kişi bazında maliyet</h2>
+    <div class="muted" style="margin-bottom:8px">Toplam maliyet = baz ücretler + fazla mesai ücretleri + bayram / resmi tatil mesai ücretleri</div>
+    <div class="tblwrap"><table class="t" id="costTable"></table></div>
+  </div>
+  <div class="card">
+    <h2>Kişi bazında maliyet dağılımı</h2>
+    <div class="muted" style="margin-bottom:6px">Birim cinsinden; çubuğun üzerine gelince ayrıntı görünür</div>
+    <div class="viz" id="costChart"></div>
+  </div>
+  <div class="infobox">İş Kanunu’na göre günlük çalışma 11 saati, gece çalışması 7,5 saati ve yıllık fazla çalışma 270 saati aşamaz. 12 saatlik yedekleme vardiyalarını uygulamadan önce mevzuat ve işyeri uygulamasıyla kontrol edin.</div>
+</section>
+
+<!-- OPTİMİZASYON -->
+<section class="tab" id="t-opt">
+  <div class="grid2">
+    <div class="card">
+      <h3>Öneri</h3>
+      <div id="optReco"></div>
+      <p class="muted">Mevcut plan gerçek personel ve izinlerle; senaryolar izinsiz, örnek kadroyla hesaplanır: her vardiyaya ihtiyaç kadar asıl personel, gündüze ihtiyaç kadar gündüzcü, kalanlar yedek (J).</p>
+    </div>
+    <div class="card">
+      <h3>Denenecek vardiya şekilleri</h3>
+      <table class="t" id="patTable"></table>
+      <p class="muted">Çalışma günü 1–6, izin günü 1–6. Kişi sayısı: asgari kadro ile 4 fazlası arası (30 senaryo).</p>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Toplam maliyet matrisi</h2>
+      <div class="muted" style="margin-bottom:8px">Satır: kişi sayısı, sütun: vardiya şekli. Yeşil = düşük, kırmızı = yüksek maliyet; çerçeveli hücre önerilen seçenektir.</div>
+      <div class="tblwrap"><table class="t heat" id="heat"></table></div>
+    </div>
+    <div class="card">
+      <h2>Kişi sayısına göre en düşük toplam maliyet</h2>
+      <div class="muted" style="margin-bottom:6px">Her kişi sayısının en ucuz vardiya şekli</div>
+      <div class="viz" id="optChart"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Tüm senaryolar</h2>
+    <div class="tblwrap"><table class="t" id="optTable"></table></div>
+  </div>
+</section>
+
+<!-- KURALLAR -->
+<section class="tab" id="t-rules">
+  <div class="card rules">
+    <h2>Hesaplama kuralları ve varsayımlar</h2>
+    <h3>Vardiyalar</h3>
+    <ul>
+      <li>Normal vardiyalar: <b>A</b> = 00:00–08:00, <b>B</b> = 08:00–16:00, <b>C</b> = 16:00–24:00. Gündüz (<b>G</b>) = 08:00–16:00 ve yalnızca seçilen günlerde aranır.</li>
+      <li>Her vardiyada Parametreler’de girilen sayıda kişi bulunmalıdır (7/24). Gündüz ihtiyacı bunlara ektir.</li>
+    </ul>
+    <h3>Hafta tatili ve vardiya şekli</h3>
+    <ul>
+      <li>Her personel vardiya şekline göre (örn. 6+1 = 6 gün çalışma + 1 gün izin; 6+2 = 6 gün çalışma + 2 gün izin) dönüşümlü izin yapar; izin günleri kişiler arasında eşit aralıklarla dağıtılır.</li>
+      <li>Çalışma günü en fazla 6 olabilir; böylece her 7 günde en az 1 gün izin garanti edilir. Personel listesinde sabit hafta tatili günü seçilirse o gün kullanılır.</li>
+    </ul>
+    <h3>Yedekleme (izin, istirahat veya hafta tatilinde)</h3>
+    <ul>
+      <li>Önce boştaki yedek (J) personel eksik vardiyaya atanır. Yedek, dinlenme kuralına uyar: 16-24’ten sonra ertesi gün yalnızca 16-24; 08-16’dan sonra 00-08 yapamaz.</li>
+      <li>Kalan eksik, komşu vardiyalardaki iki kişinin vardiyasını 4’er saat uzatmasıyla (8 yerine 12 saat) kapatılır:
+        <ul>
+          <li>08-16 eksik: 00-08 kişisi <b>00-12</b>, 16-24 kişisi <b>12-24</b> çalışır.</li>
+          <li>00-08 eksik: önceki günün 16-24 kişisi <b>16-04</b>, 08-16 kişisi <b>04-16</b> çalışır.</li>
+          <li>16-24 eksik: 08-16 kişisi <b>08-20</b>, ertesi günün 00-08 kişisi 20:00’de başlar (<b>20-08</b>).</li>
+        </ul></li>
+      <li>Uzatmalar, en az uzatma yapmış kişiye öncelik verilerek dengeli dağıtılır. Bir kişi aynı gün yalnızca bir kez uzatma yapar, iki vardiya arasında en az 12 saat dinlenme korunur ve izin gününe taşan uzatma yapılmaz.</li>
+      <li>Kapatılamayan saatler “Karşılanamayan saat” olarak kırmızı gösterilir: ek personel veya yedek gerekir.</li>
+    </ul>
+    <h3>Ücret ve maliyet</h3>
+    <ul>
+      <li>Baz ücret = aylık baz saat (225) × saat ücreti. Haftalık planda 225 × 7/30 kullanılır. Ücretsiz izin günleri baz ücretten (aylıkta 1/30, haftalıkta 1/7 oranında) düşülür.</li>
+      <li>Normal saatler baz ücretin içindedir. Fazla mesai saatleri × 1,5 × saat ücreti ve bayram / resmi tatil saatleri × 2 × saat ücreti baz ücrete eklenir.</li>
+      <li><b>Toplam maliyet = tüm personelin baz ücretleri + fazla mesai ücretleri + tatil mesai ücretleri.</b></li>
+    </ul>
+    <h3>Fazla mesai hesaplama yöntemleri</h3>
+    <ol>
+      <li><b>Haftalık 45 saat</b> (varsayılan, İş Kanunu md.41): her takvim haftasında (Pzt–Paz) tatil dışı çalışma 45 saati aşarsa aşan kısım fazla mesaidir. Ay başı / sonundaki yarım haftalarda sınır gün sayısıyla orantılanır.</li>
+      <li><b>Dönem ortalaması (denkleştirme)</b>: dönemdeki toplam saat 45/7 × (dönem günü – izin günü) saati aşarsa aşan kısım fazla mesaidir.</li>
+      <li><b>Aylık 225 saat esası</b>: dönemdeki toplam saat 225/30 × (dönem günü – izin günü) saati aşarsa aşan kısım fazla mesaidir.</li>
+      <li><b>Günlük</b>: 8 saati (ara dinlenme düşülmüş) aşan her saat fazla mesaidir.</li>
+    </ol>
+    <ul>
+      <li>Tatil saatleri ayrıca tatil katsayısıyla ödendiği için fazla mesai hesabına tekrar katılmaz. Arife günlerinde 13:00 sonrası tatil sayılır.</li>
+      <li>Ara dinlenme (mola) girilirse çalışma süresinden düşülür (8 ve 12 saatlik vardiya için ayrı ayrı).</li>
+    </ul>
+    <h3>Optimizasyon</h3>
+    <ul>
+      <li>Asgari kadro (vardiya ihtiyaçları + gündüz) ile bunun 4 fazlası arasındaki her kişi sayısı, 6 vardiya şekliyle denenir (30 senaryo).</li>
+      <li>Senaryolarda her vardiyaya ihtiyaç kadar asıl personel, gündüze ihtiyaç kadar gündüzcü atanır; kalanlar yedek (J) olur. Planlı izinler senaryolara katılmaz, resmi tatiller katılır.</li>
+      <li>İhtiyacı tam karşılayan senaryolar içinde toplam maliyeti en düşük olan önerilir. Kişi sayısı arttıkça fazla mesai azalır ama toplam baz ücret artar; program bu dengeyi hesaplar.</li>
+    </ul>
+    <h3>Yasal hatırlatmalar (4857 sayılı İş Kanunu)</h3>
+    <ul>
+      <li>Günlük çalışma 11 saati, gece çalışması 7,5 saati aşamaz; yıllık fazla çalışma üst sınırı 270 saattir; fazla çalışma için işçinin onayı gerekir.</li>
+      <li>12 saatlik yedekleme vardiyaları maliyet karşılaştırması içindir; uygulamadan önce mevzuat, toplu sözleşme ve işyeri uygulamasıyla kontrol edin.</li>
+    </ul>
+  </div>
+</section>
+<div class="foot">ODE Yalıtım • Fazla Mesai Optimizasyon Programı • Hesaplama motoru Excel sürümüyle aynıdır</div>
+</main>
+<div id="tip"></div>
+
+<script>
+/* ODE Fazla Mesai Optimizasyon Motoru
+   Excel sürümündeki "Motor" sayfası ile birebir aynı kurallar uygulanır. */
+const ODEEngine = (function () {
+  'use strict';
+  const EPOCH_MS = Date.UTC(2024, 0, 1); // Pazartesi
+  const DAY_MS = 86400000;
+  const WARM = 7;          // önceki dönemden ısınma günü
+  const NSIM = 39;         // 7 ısınma + 31 gün + 1 sonraki gün
+  const ROLE_ORD = { A: 1, B: 2, G: 3, C: 4, J: 5 };
+  const PATTERNS = [[6, 1], [5, 1], [4, 1], [6, 2], [5, 2], [4, 2]];
+  const SHIFTS = ['A', 'B', 'C', 'G'];
+  const CODE_LABEL = {
+    'A': '00-08', 'A+': '00-12', 'A-': '20-08',
+    'B': '08-16', 'B-': '04-16', 'B+': '08-20',
+    'C': '16-24', 'C-': '12-24', 'C+': '16-04',
+    'G': 'G', 'Y': 'Y', 'HT': 'HT', 'RT': 'RT'
+  };
+
+  function mod(a, n) { return ((a % n) + n) % n; }
+  function isoToDay(iso) {
+    const p = String(iso).split('-').map(Number);
+    return Math.round((Date.UTC(p[0], p[1] - 1, p[2]) - EPOCH_MS) / DAY_MS);
+  }
+  function dayToIso(t) { return new Date(EPOCH_MS + t * DAY_MS).toISOString().slice(0, 10); }
+  function norm(s) { return String(s == null ? '' : s).trim().toLocaleLowerCase('tr-TR'); }
+
+  function periodInfo(cfg) {
+    if (cfg.period.type === 'HAFTA') {
+      const p0 = isoToDay(cfg.period.weekStart);
+      return { p0, D: 7, PF: 7 / 30, PBD: 7, simStart: p0 - WARM };
+    }
+    const y = +cfg.period.year, m = +cfg.period.month;
+    const p0 = Math.round((Date.UTC(y, m - 1, 1) - EPOCH_MS) / DAY_MS);
+    const D = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return { p0, D, PF: 1, PBD: 30, simStart: p0 - WARM };
+  }
+
+  function holidayMap(list) {
+    const h = new Map();
+    (list || []).forEach(x => {
+      if (!x || !x.date) return;
+      const t = isoToDay(x.date);
+      const v = x.type === 'YARIM' ? 1 : 2;
+      h.set(t, Math.max(h.get(t) || 0, v));
+    });
+    return h;
+  }
+
+  function buildRoster(cfg) {
+    return (cfg.staff || []).map((s, i) => {
+      const role = String(s.role || '').charAt(0).toUpperCase();
+      const valid = !!(s.active !== false && norm(s.name) !== '' && ROLE_ORD[role]);
+      const w = (s.wage === '' || s.wage == null || isNaN(+s.wage)) ? (cfg.hourly == null || cfg.hourly === '' ? 1 : +cfg.hourly) : +s.wage;
+      return { idx: i + 1, name: s.name || '', role: valid ? role : '', fixedOff: valid ? (+s.fixedOff || 0) : 0, wage: w, valid };
+    });
+  }
+
+  function syntheticRoster(cfg, N, wage) {
+    const r = cfg.req; const out = [];
+    const a = +r.A, b = a + +r.B, c = b + +r.C, g = c + +r.G;
+    for (let i = 1; i <= N; i++) {
+      const role = i <= a ? 'A' : i <= b ? 'B' : i <= c ? 'C' : i <= g ? 'G' : 'J';
+      out.push({ idx: i, name: 'S' + i, role, fixedOff: 0, wage, valid: true });
+    }
+    return out;
+  }
+
+  function simulate(cfg, roster, useLeaves) {
+    const P = periodInfo(cfg);
+    const W = +cfg.pattern.w, R = +cfg.pattern.r, L = W + R;
+    const hol = holidayMap(cfg.holidays);
+    const gDays = cfg.gDays.map(Boolean);
+    const gCount = gDays.filter(Boolean).length;
+    const req = { A: +cfg.req.A || 0, B: +cfg.req.B || 0, C: +cfg.req.C || 0, G: +cfg.req.G || 0 };
+    const m8 = +cfg.mola8 || 0, m12 = +cfg.mola12 || 0;
+    const n = roster.length;
+    const leaveTypes = cfg.leaveTypes || [];
+    const leaveCodes = new Set(leaveTypes.map(x => x.code));
+    const deductCodes = new Set(leaveTypes.filter(x => x.deduct).map(x => x.code));
+
+    // --- desen kullanıcıları ve kaydırmalar
+    const pu = roster.map(p => p.valid && !p.fixedOff && (p.role !== 'G' || gCount === 7));
+    const M = pu.filter(Boolean).length;
+    const offStart = roster.map((p, i) => {
+      if (!pu[i]) return 0;
+      let k = 0;
+      for (let q = 0; q < n; q++) {
+        if (!pu[q]) continue;
+        const a = ROLE_ORD[roster[q].role], b = ROLE_ORD[p.role];
+        if (a < b || (a === b && q < i)) k++;
+      }
+      return Math.floor(k * L / M);
+    });
+
+    // --- izinler
+    const leaves = useLeaves ? (cfg.leaves || []).filter(l => l && l.code && l.start && l.end && norm(l.name) !== '')
+      .map(l => ({ name: norm(l.name), code: l.code, s: isoToDay(l.start), e: isoToDay(l.end) })) : [];
+
+    // --- günler
+    const days = [];
+    for (let j = 0; j < NSIM; j++) {
+      const t = P.simStart + j;
+      const wd = mod(t, 7);
+      const ht = hol.get(t) || 0;
+      const reqG = (gDays[wd] && !(ht === 2 && !cfg.gOnHolidays)) ? req.G : 0;
+      days.push({
+        j, t, iso: dayToIso(t), wd, hol: ht, hs: ht === 2 ? 0 : ht === 1 ? 13 : 24,
+        inP: (j >= WARM && j <= WARM - 1 + P.D) ? 1 : 0, week: Math.floor(t / 7),
+        req: { A: req.A, B: req.B, C: req.C, G: reqG }
+      });
+    }
+
+    const mat = () => roster.map(() => new Array(NSIM).fill(0));
+    const ST = roster.map(() => new Array(NSIM).fill(''));
+    const BS = roster.map(() => new Array(NSIM).fill(''));
+    const K1 = mat(), XCP = mat(), XBM = mat(), XAP = mat(), XCM = mat(), XBP = mat(), XAM = mat(), CUM = mat();
+
+    // --- durum
+    for (let i = 0; i < n; i++) {
+      const p = roster[i];
+      for (let j = 0; j < NSIM; j++) {
+        if (!p.valid) { ST[i][j] = ''; continue; }
+        const d = days[j];
+        let lv = null;
+        for (const l of leaves) { if (l.name === norm(p.name) && l.s <= d.t && l.e >= d.t) lv = l.code; }
+        if (lv) { ST[i][j] = lv; continue; }
+        const patOff = () => (mod(d.t - offStart[i], L) < R ? 'HT' : 'W');
+        if (p.role === 'G') {
+          if ((p.fixedOff > 0 && d.wd + 1 === p.fixedOff) || !gDays[d.wd]) ST[i][j] = 'HT';
+          else if (d.hol === 2 && !cfg.gOnHolidays) ST[i][j] = 'RT';
+          else ST[i][j] = pu[i] ? patOff() : 'W';
+        } else {
+          if (p.fixedOff > 0) ST[i][j] = (d.wd + 1 === p.fixedOff) ? 'HT' : 'W';
+          else ST[i][j] = patOff();
+        }
+      }
+    }
+
+    // --- 1. geçiş: temel vardiya (yedek/joker ataması)
+    const unmet = new Array(NSIM).fill(0);
+    const gaps = [];
+    for (let j = 0; j < NSIM; j++) {
+      const d = days[j];
+      const present = { A: 0, B: 0, C: 0, G: 0 };
+      for (let i = 0; i < n; i++) if (roster[i].valid && roster[i].role !== 'J' && ST[i][j] === 'W') present[roster[i].role]++;
+      const need = {}; SHIFTS.forEach(X => need[X] = Math.max(0, d.req[X] - present[X]));
+      const cntPrev = { A: 0, B: 0, C: 0, G: 0 };
+      const keep = new Array(n).fill(false);
+      for (let i = 0; i < n; i++) {
+        if (j === 0 || roster[i].role !== 'J' || ST[i][j] !== 'W') continue;
+        const prev = BS[i][j - 1];
+        if (SHIFTS.includes(prev)) { keep[i] = cntPrev[prev] < need[prev]; cntPrev[prev]++; K1[i][j] = keep[i] ? 1 : 0; }
+      }
+      const k1 = { A: 0, B: 0, C: 0, G: 0 };
+      for (let i = 0; i < n; i++) if (keep[i]) k1[BS[i][j - 1]]++;
+      const rem = {}; SHIFTS.forEach(X => rem[X] = need[X] - k1[X]);
+      const used = { A: 0, B: 0, C: 0, G: 0 };
+      for (let i = 0; i < n; i++) {
+        const p = roster[i];
+        if (!p.valid) { BS[i][j] = ''; continue; }
+        if (ST[i][j] !== 'W') { BS[i][j] = ST[i][j]; continue; }
+        if (p.role !== 'J') { BS[i][j] = p.role; continue; }
+        const prev = j > 0 ? BS[i][j - 1] : '';
+        if (keep[i]) { BS[i][j] = prev; continue; }
+        const order = prev === 'C' ? ['C'] : (prev === 'B' || prev === 'G') ? ['B', 'G', 'C'] : ['A', 'B', 'G', 'C'];
+        let pick = 'Y';
+        for (const X of order) { if (rem[X] - used[X] > 0) { pick = X; used[X]++; break; } }
+        BS[i][j] = pick;
+      }
+    }
+
+    // --- 2. geçiş: 12 saatlik uzatmalarla yedekleme
+    for (let j = 0; j < NSIM; j++) {
+      const d = days[j];
+      const cnt = { A: 0, B: 0, C: 0, G: 0 };
+      for (let i = 0; i < n; i++) if (SHIFTS.includes(BS[i][j])) cnt[BS[i][j]]++;
+      const gA = Math.max(0, d.req.A - cnt.A);
+      const gBG = Math.max(0, d.req.B - cnt.B) + Math.max(0, d.req.G - cnt.G);
+      const gC = Math.max(0, d.req.C - cnt.C);
+      const key = roster.map((p, i) => (j > 0 ? CUM[i][j - 1] : 0) * 100 + p.idx);
+      const select = (elig, g, M) => {
+        let s = 0;
+        if (g <= 0) return 0;
+        for (let i = 0; i < n; i++) {
+          if (!elig(i)) continue;
+          let rank = 0;
+          for (let q = 0; q < n; q++) if (elig(q) && key[q] < key[i]) rank++;
+          if (rank < g) { M[i][j] = 1; s++; }
+        }
+        return s;
+      };
+      const B0 = i => BS[i][j], Bp = i => (j > 0 ? BS[i][j - 1] : ''), Bn = i => (j + 1 < NSIM ? BS[i][j + 1] : '');
+      const sCP = select(i => j >= 1 && Bp(i) === 'C' && (B0(i) === 'C' || B0(i) === 'Y') && XCM[i][j - 1] !== 1, gA, XCP);
+      const sBM = select(i => B0(i) === 'B' && !(j >= 1 && XBP[i][j - 1] === 1) && Bp(i) !== 'C', gA, XBM);
+      const sAP = select(i => B0(i) === 'A' && !(j >= 1 && XAM[i][j - 1] === 1), gBG, XAP);
+      const sCM = select(i => B0(i) === 'C' && XCP[i][j] !== 1, gBG, XCM);
+      const sBP = select(i => B0(i) === 'B' && XBM[i][j] !== 1, gC, XBP);
+      const sAM = select(i => j + 1 < NSIM && Bn(i) === 'A' && (B0(i) === 'A' || B0(i) === 'Y') && XAP[i][j] !== 1, gC, XAM);
+      for (let i = 0; i < n; i++) CUM[i][j] = (j > 0 ? CUM[i][j - 1] : 0) + XCP[i][j] + XBM[i][j] + XAP[i][j] + XCM[i][j] + XBP[i][j] + XAM[i][j];
+      unmet[j] = 4 * ((gA - sCP) + (gA - sBM) + (gBG - sAP) + (gBG - sCM) + (gC - sBP) + (gC - sAM));
+      gaps.push({ gA, gBG, gC, cnt });
+    }
+
+    // --- saatler, kodlar
+    const isSh = x => SHIFTS.includes(x);
+    const CODE = roster.map(() => new Array(NSIM).fill(''));
+    const GROSS = mat(), NET = mat(), HOLN = mat(), NH = mat();
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < NSIM; j++) {
+        const b = BS[i][j], d = days[j];
+        const cpNext = j + 1 < NSIM ? XCP[i][j + 1] : 0, amPrev = j > 0 ? XAM[i][j - 1] : 0;
+        let code = b;
+        if (b === 'A') code = XAP[i][j] ? 'A+' : amPrev ? 'A-' : 'A';
+        else if (b === 'B') code = XBM[i][j] ? 'B-' : XBP[i][j] ? 'B+' : 'B';
+        else if (b === 'C') code = XCM[i][j] ? 'C-' : cpNext ? 'C+' : 'C';
+        CODE[i][j] = code;
+        const ext4 = XAP[i][j] + XBM[i][j] + XBP[i][j] + XCM[i][j] + XCP[i][j] + XAM[i][j];
+        const gross = (isSh(b) ? 8 : 0) + 4 * ext4;
+        const extended = (XAP[i][j] + XBM[i][j] + XBP[i][j] + XCM[i][j] + cpNext + amPrev) > 0;
+        const brk = isSh(b) ? (extended ? m12 : m8) : 0;
+        const net = gross - brk;
+        let holG = 0;
+        if (d.hs < 24 && gross > 0) {
+          const hs = d.hs;
+          let ov = 0;
+          if (b === 'A') ov = Math.max(0, (XAP[i][j] ? 12 : 8) - Math.max(0, hs));
+          else if (b === 'B') ov = Math.max(0, (XBP[i][j] ? 20 : 16) - Math.max(XBM[i][j] ? 4 : 8, hs));
+          else if (b === 'C') ov = Math.max(0, 24 - Math.max(XCM[i][j] ? 12 : 16, hs));
+          else if (b === 'G') ov = Math.max(0, 16 - Math.max(8, hs));
+          holG = ov + XCP[i][j] * Math.max(0, 4 - hs) + XAM[i][j] * 4;
+        }
+        const holN = gross > 0 ? holG * net / gross : 0;
+        GROSS[i][j] = gross; NET[i][j] = net; HOLN[i][j] = holN; NH[i][j] = net - holN;
+      }
+    }
+
+    // --- kişi bazında dönem toplamları ve maliyet
+    const wk0 = days[WARM].week;
+    const weekDays = [0, 0, 0, 0, 0, 0];
+    days.forEach(d => { if (d.inP) { const w = d.week - wk0; if (w >= 0 && w < 6) weekDays[w]++; } });
+    const WH = +cfg.weekHours, BH = +cfg.baseHours, kOT = +cfg.kOT, kHol = +cfg.kHol, method = +cfg.otMethod;
+    const persons = roster.map((p, i) => {
+      const r = { idx: p.idx, name: p.name, role: p.role, wage: p.wage, valid: p.valid };
+      if (!p.valid) return Object.assign(r, { net: 0, hol: 0, nh: 0, leaveDays: 0, deductDays: 0, ot: 0, base: 0, otCost: 0, holCost: 0, total: 0, n12: 0, maxWeek: 0, noRest: 0, otm: [0, 0, 0, 0] });
+      let net = 0, holS = 0, nh = 0, lvd = 0, ddd = 0, ot4 = 0, n12 = 0;
+      const wk = [0, 0, 0, 0, 0, 0], zero = [0, 0, 0, 0, 0, 0];
+      for (let j = 0; j < NSIM; j++) {
+        const d = days[j]; if (!d.inP) continue;
+        net += NET[i][j]; holS += HOLN[i][j]; nh += NH[i][j];
+        if (leaveCodes.has(ST[i][j])) lvd++;
+        if (deductCodes.has(ST[i][j])) ddd++;
+        if (NH[i][j] > 8 - m8) ot4 += NH[i][j] - (8 - m8);
+        if (/^[ABC][+-]$/.test(CODE[i][j])) n12++;
+        const w = d.week - wk0;
+        if (w >= 0 && w < 6) { wk[w] += NH[i][j]; if (GROSS[i][j] === 0) zero[w]++; }
+      }
+      let ot1 = 0; for (let w = 0; w < 6; w++) ot1 += Math.max(0, wk[w] - WH * weekDays[w] / 7);
+      const ot2 = Math.max(0, nh - WH / 7 * (P.D - lvd));
+      const ot3 = Math.max(0, nh - BH / 30 * (P.D - lvd));
+      const otm = [ot1, ot2, ot3, ot4];
+      const ot = otm[method - 1];
+      const base = BH * p.wage * P.PF * Math.max(0, 1 - ddd / P.PBD);
+      const otCost = ot * kOT * p.wage, holCost = holS * kHol * p.wage;
+      let noRest = 0; for (let w = 0; w < 6; w++) if (weekDays[w] === 7 && zero[w] === 0) noRest++;
+      // haftalık en yüksek toplam (net) saat
+      const wkNet = [0, 0, 0, 0, 0, 0];
+      for (let j = 0; j < NSIM; j++) { const d = days[j]; if (!d.inP) continue; const w = d.week - wk0; if (w >= 0 && w < 6) wkNet[w] += NET[i][j]; }
+      return Object.assign(r, { net, hol: holS, nh, leaveDays: lvd, deductDays: ddd, ot, otm, base, otCost, holCost, total: base + otCost + holCost, n12, maxWeek: Math.max.apply(null, wkNet), noRest });
+    });
+
+    const tot = { base: 0, otH: 0, otCost: 0, holH: 0, holCost: 0, total: 0, net: 0, n12: 0, noRest: 0, headcount: 0, maxWeek: 0 };
+    persons.forEach(p => {
+      if (!p.valid) return;
+      tot.headcount++; tot.base += p.base; tot.otH += p.ot; tot.otCost += p.otCost; tot.holH += p.hol; tot.holCost += p.holCost;
+      tot.total += p.total; tot.net += p.net; tot.n12 += p.n12; tot.noRest += p.noRest; tot.maxWeek = Math.max(tot.maxWeek, p.maxWeek);
+    });
+    tot.unmet = 0; days.forEach((d, j) => { if (d.inP) tot.unmet += unmet[j]; });
+
+    return { P, days, roster, ST, BS, CODE, GROSS, NET, HOLN, NH, XCP, XBM, XAP, XCM, XBP, XAM, unmet, gaps, persons, tot, offStart, weekDays };
+  }
+
+  function run(cfg) { return simulate(cfg, buildRoster(cfg), true); }
+
+  function optimize(cfg) {
+    const roster = buildRoster(cfg).filter(p => p.valid);
+    const wage = roster.length ? roster.reduce((s, p) => s + p.wage, 0) / roster.length : 1;
+    const N0 = Math.max(1, (+cfg.req.A || 0) + (+cfg.req.B || 0) + (+cfg.req.C || 0) + (+cfg.req.G || 0));
+    const rows = [];
+    const pats = (Array.isArray(cfg.optPatterns) && cfg.optPatterns.length) ? cfg.optPatterns.map(p => [Math.min(6, Math.max(1, Math.round(+p[0] || 1))), Math.min(6, Math.max(1, Math.round(+p[1] || 1)))]) : PATTERNS;
+    for (let k = 0; k < 5; k++) {
+      const N = N0 + k;
+      if (N > 30) break;
+      pats.forEach(pt => {
+        const c2 = Object.assign({}, cfg, { pattern: { w: pt[0], r: pt[1] } });
+        const res = simulate(c2, syntheticRoster(cfg, N, wage), false);
+        rows.push({ N, w: pt[0], r: pt[1], label: pt[0] + '+' + pt[1], tot: res.tot, feasible: res.tot.unmet === 0 });
+      });
+    }
+    let best = null;
+    rows.forEach(r => { if (r.feasible && (!best || r.tot.total < best.tot.total - 1e-9)) best = r; });
+    return { rows, best, N0, wage };
+  }
+
+  return { run, optimize, simulate, buildRoster, syntheticRoster, periodInfo, isoToDay, dayToIso, CODE_LABEL, PATTERNS, WARM, NSIM };
+})();
+if (typeof module !== 'undefined') module.exports = ODEEngine;
+
+</script>
+<script>
+'use strict';
+const STORE_KEY = 'odeFazlaMesai_v1';
+const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const DAYS = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+const DSH = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+const ROLES = [['A','A: 00-08 vardiyası'],['B','B: 08-16 vardiyası'],['C','C: 16-24 vardiyası'],['G','G: Gündüz (08-16)'],['J','J: Yedek / joker']];
+const METHODS = ['1 - Haftalık 45 saat (İş Kanunu md.41)','2 - Dönem ortalaması (denkleştirme)','3 - Aylık 225 saat esası','4 - Günlük (8 saati aşan)'];
+const MAX_STAFF = 30, MAX_LEAVES = 100;
+const CODE = {
+  'A':{l:'00-08',c:'c-a',d:'00:00–08:00 vardiyası (A)'}, 'A+':{l:'00-12',c:'c-x',d:'12 saat: A vardiyası 4 saat uzatıldı (08-16 eksiğini kapatır)'},
+  'A-':{l:'20-08',c:'c-x',d:'12 saat: A vardiyası önceki gün 20:00’de başladı (16-24 eksiği)'},
+  'B':{l:'08-16',c:'c-b',d:'08:00–16:00 vardiyası (B)'}, 'B-':{l:'04-16',c:'c-x',d:'12 saat: B vardiyası 04:00’te başladı (00-08 eksiği)'},
+  'B+':{l:'08-20',c:'c-x',d:'12 saat: B vardiyası 20:00’ye uzatıldı (16-24 eksiği)'},
+  'C':{l:'16-24',c:'c-c',d:'16:00–24:00 vardiyası (C)'}, 'C-':{l:'12-24',c:'c-x',d:'12 saat: C vardiyası 4 saat erken başladı (08-16 eksiğini kapatır)'},
+  'C+':{l:'16-04',c:'c-x',d:'12 saat: C vardiyası ertesi gün 04:00’e uzatıldı (00-08 eksiği)'},
+  'G':{l:'G',c:'c-g',d:'Gündüz 08:00–16:00'}, 'Y':{l:'Y',c:'c-y',d:'Yedek – o gün ihtiyaç yok (ücretli bekleme)'},
+  'HT':{l:'HT',c:'c-ht',d:'Hafta tatili (haftalık izin)'}, 'RT':{l:'RT',c:'c-rt',d:'Resmi tatil – gündüz personeli çalışmıyor'}
+};
+const LEAVE_CLS = {'Yİ':'c-yi','İS':'c-is','Mİ':'c-mi','Üİ':'c-ui'};
+const HOLIDAYS = [
+ ['2026-01-01','Yılbaşı','TAM'],['2026-03-19','Ramazan Bayramı Arifesi','YARIM'],['2026-03-20','Ramazan Bayramı 1. gün','TAM'],['2026-03-21','Ramazan Bayramı 2. gün','TAM'],['2026-03-22','Ramazan Bayramı 3. gün','TAM'],
+ ['2026-04-23','Ulusal Egemenlik ve Çocuk Bayramı','TAM'],['2026-05-01','Emek ve Dayanışma Günü','TAM'],['2026-05-19','Atatürk’ü Anma, Gençlik ve Spor Bayramı','TAM'],
+ ['2026-05-26','Kurban Bayramı Arifesi','YARIM'],['2026-05-27','Kurban Bayramı 1. gün','TAM'],['2026-05-28','Kurban Bayramı 2. gün','TAM'],['2026-05-29','Kurban Bayramı 3. gün','TAM'],['2026-05-30','Kurban Bayramı 4. gün','TAM'],
+ ['2026-07-15','Demokrasi ve Milli Birlik Günü','TAM'],['2026-08-30','Zafer Bayramı','TAM'],['2026-10-28','Cumhuriyet Bayramı Arifesi','YARIM'],['2026-10-29','Cumhuriyet Bayramı','TAM'],
+ ['2027-01-01','Yılbaşı','TAM'],['2027-03-08','Ramazan Bayramı Arifesi','YARIM'],['2027-03-09','Ramazan Bayramı 1. gün','TAM'],['2027-03-10','Ramazan Bayramı 2. gün','TAM'],['2027-03-11','Ramazan Bayramı 3. gün','TAM'],
+ ['2027-04-23','Ulusal Egemenlik ve Çocuk Bayramı','TAM'],['2027-05-01','Emek ve Dayanışma Günü','TAM'],['2027-05-15','Kurban Bayramı Arifesi','YARIM'],['2027-05-16','Kurban Bayramı 1. gün','TAM'],
+ ['2027-05-17','Kurban Bayramı 2. gün','TAM'],['2027-05-18','Kurban Bayramı 3. gün','TAM'],['2027-05-19','Kurban Bayramı 4. gün / Atatürk’ü Anma, Gençlik ve Spor Bayramı','TAM'],
+ ['2027-07-15','Demokrasi ve Milli Birlik Günü','TAM'],['2027-08-30','Zafer Bayramı','TAM'],['2027-10-28','Cumhuriyet Bayramı Arifesi','YARIM'],['2027-10-29','Cumhuriyet Bayramı','TAM']
+];
+
+function defaultState(){
+  return {
+    period:{type:'AY',year:2027,month:1,weekStart:'2027-01-04'},
+    req:{A:1,B:1,C:1,G:0}, gDays:[true,true,true,true,true,true,false], gOnHolidays:false,
+    pattern:{w:6,r:1}, baseHours:225, hourly:1, kOT:1.5, kHol:2, weekHours:45, otMethod:1, mola8:0, mola12:0,
+    leaveTypes:[{name:'Yıllık İzin',code:'Yİ',deduct:false},{name:'İstirahat / Rapor',code:'İS',deduct:false},{name:'Mazeret İzni',code:'Mİ',deduct:false},{name:'Ücretsiz İzin',code:'Üİ',deduct:true},{name:'Diğer İzin',code:'Dİ',deduct:false}],
+    staff:[{name:'Örnek Personel 1',role:'A',fixedOff:0,wage:'',active:true,note:'Örnek satır – kendi personelinizle değiştirin'},{name:'Örnek Personel 2',role:'B',fixedOff:0,wage:'',active:true,note:''},{name:'Örnek Personel 3',role:'C',fixedOff:0,wage:'',active:true,note:''}],
+    leaves:[{name:'Örnek Personel 2',code:'İS',start:'2027-01-12',end:'2027-01-13',note:'Örnek satır'}],
+    holidays:HOLIDAYS.map(h=>({date:h[0],name:h[1],type:h[2]})),
+    optPatterns:[[6,1],[5,1],[4,1],[6,2],[5,2],[4,2]]
+  };
+}
+let state;
+try { state = JSON.parse(localStorage.getItem(STORE_KEY)); } catch(e) { state = null; }
+if (!state || !state.period) state = defaultState();
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nf = (x,d=2) => (isFinite(x)?x:0).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const nf1 = x => nf(x,1);
+const fmtDate = iso => { if(!iso) return ''; const p = iso.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; };
+const wdOfIso = iso => { const d = new Date(iso+'T00:00:00Z'); return (d.getUTCDay()+6)%7; };
+function getK(obj,k){ return k.split('.').reduce((o,x)=>o==null?o:o[x], obj); }
+function setK(obj,k,v){ const ks=k.split('.'); let o=obj; for(let i=0;i<ks.length-1;i++) o=o[ks[i]]; o[ks[ks.length-1]]=v; }
+function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){} }
+
+function toCfg(s){
+  return {
+    period:{type:s.period.type, year:+s.period.year, month:+s.period.month, weekStart:s.period.weekStart||'2027-01-04'},
+    req:{A:+s.req.A||0,B:+s.req.B||0,C:+s.req.C||0,G:+s.req.G||0}, gDays:s.gDays.slice(), gOnHolidays:!!s.gOnHolidays,
+    pattern:{w:Math.min(6,Math.max(1,+s.pattern.w||6)), r:Math.min(6,Math.max(1,+s.pattern.r||1))},
+    baseHours:+s.baseHours, hourly:(s.hourly===''||s.hourly==null)?1:+s.hourly, kOT:+s.kOT, kHol:+s.kHol, weekHours:+s.weekHours||45, otMethod:+s.otMethod||1,
+    mola8:+s.mola8||0, mola12:+s.mola12||0,
+    leaveTypes:s.leaveTypes.filter(x=>x.code), holidays:s.holidays.filter(h=>h.date), staff:s.staff.slice(0,MAX_STAFF), leaves:s.leaves.slice(0,MAX_LEAVES),
+    optPatterns:s.optPatterns
+  };
+}
+
+let R = null, OPT = null;
+function recompute(){
+  const cfg = toCfg(state);
+  R = ODEEngine.run(cfg);
+  OPT = ODEEngine.optimize(cfg);
+  renderOutputs();
+}
+let tmr = null;
+function changed(){ save(); clearTimeout(tmr); tmr = setTimeout(recompute, 120); }
+
+/* ---------------- sekmeler */
+function showTab(t){
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on', s.id==='t-'+t));
+  window.scrollTo({top:0});
+}
+$('#tabs').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) showTab(b.dataset.t); });
+document.querySelectorAll('[data-go]').forEach(a=>a.addEventListener('click',()=>showTab(a.dataset.go)));
+
+/* ---------------- parametre formu */
+function bindForm(){
+  $('#selMonth').innerHTML = MONTHS.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
+  $('#selMethod').innerHTML = METHODS.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
+  $('#gDays').innerHTML = DAYS.map((d,i)=>`<label><input type="checkbox" data-gd="${i}"> ${DSH[i]}</label>`).join('');
+  document.querySelectorAll('#t-param [data-k]').forEach(el=>{
+    const k = el.dataset.k;
+    const v = getK(state,k);
+    if (el.type==='checkbox') el.checked = !!v; else el.value = v;
+    el.addEventListener('input', ()=>{
+      let val = el.type==='checkbox' ? el.checked : el.value;
+      if (el.type==='number' || k==='period.month' || k==='otMethod') val = el.value===''? '' : +el.value;
+      setK(state,k,val); paramInfo(); changed();
+    });
+  });
+  document.querySelectorAll('[data-gd]').forEach(el=>{
+    el.checked = !!state.gDays[+el.dataset.gd];
+    el.addEventListener('change', ()=>{ state.gDays[+el.dataset.gd] = el.checked; changed(); });
+  });
+  paramInfo();
+}
+function paramInfo(){
+  const P = ODEEngine.periodInfo(toCfg(state));
+  const s = ODEEngine.dayToIso(P.p0), e = ODEEngine.dayToIso(P.p0+P.D-1);
+  $('#pInfo').textContent = `${fmtDate(s)} – ${fmtDate(e)}  (${P.D} gün)`;
+  const w=+state.pattern.w, r=+state.pattern.r;
+  $('#patInfo').textContent = `${w}+${r}` + (w>6?'  ⚠ en fazla 6 çalışma günü':'');
+}
+
+/* ---------------- izin türleri */
+function renderLT(){
+  const rows = state.leaveTypes.map((t,i)=>`<tr><td><input type="text" data-i="${i}" data-f="name" value="${esc(t.name)}"></td>
+    <td style="width:90px"><input type="text" maxlength="3" data-i="${i}" data-f="code" value="${esc(t.code)}"></td>
+    <td class="c" style="width:150px"><label><input type="checkbox" data-i="${i}" data-f="deduct" ${t.deduct?'checked':''}> maaştan düşülür</label></td>
+    <td class="c noprint" style="width:40px"><button class="btn sm del" data-del="${i}" title="Sil">✕</button></td></tr>`).join('');
+  $('#ltTable').innerHTML = `<thead><tr><th>İzin türü</th><th>Kod</th><th>Ücret</th><th class="noprint"></th></tr></thead><tbody>${rows}</tbody>`;
+}
+$('#ltTable').addEventListener('input', e=>{ const el=e.target; if(el.dataset.i==null) return; const t=state.leaveTypes[+el.dataset.i]; t[el.dataset.f] = el.type==='checkbox'?el.checked:el.value.trim(); if(el.dataset.f==='code'){ renderLeaves(); } changed(); });
+$('#ltTable').addEventListener('click', e=>{ const b=e.target.closest('[data-del]'); if(!b) return; state.leaveTypes.splice(+b.dataset.del,1); renderLT(); renderLeaves(); changed(); });
+$('#ltAdd').addEventListener('click', ()=>{ state.leaveTypes.push({name:'Yeni izin türü',code:'',deduct:false}); renderLT(); changed(); });
+
+/* ---------------- personel */
+function renderStaff(){
+  const rows = state.staff.map((s,i)=>`<tr>
+    <td class="c" style="width:40px">${i+1}</td>
+    <td><input type="text" data-i="${i}" data-f="name" value="${esc(s.name)}" placeholder="Ad Soyad"></td>
+    <td style="width:190px"><select data-i="${i}" data-f="role"><option value="">—</option>${ROLES.map(r=>`<option value="${r[0]}" ${s.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></td>
+    <td style="width:150px"><select data-i="${i}" data-f="fixedOff"><option value="0">(otomatik)</option>${DAYS.map((d,k)=>`<option value="${k+1}" ${+s.fixedOff===k+1?'selected':''}>${d}</option>`).join('')}</select></td>
+    <td style="width:110px"><input type="number" min="0" step="0.01" data-i="${i}" data-f="wage" value="${esc(s.wage)}" placeholder="${esc(state.hourly)}"></td>
+    <td class="c" style="width:60px"><input type="checkbox" data-i="${i}" data-f="active" ${s.active!==false?'checked':''}></td>
+    <td><input type="text" data-i="${i}" data-f="note" value="${esc(s.note||'')}"></td>
+    <td class="c noprint" style="width:40px"><button class="btn sm del" data-del="${i}" title="Sil">✕</button></td></tr>`).join('');
+  $('#staffTable').innerHTML = `<thead><tr><th>No</th><th>Ad Soyad</th><th>Görev / vardiya</th><th>Sabit hafta tatili</th><th>Saat ücreti</th><th>Aktif</th><th>Not</th><th class="noprint"></th></tr></thead><tbody>${rows}</tbody>`;
+  $('#stAdd').disabled = state.staff.length >= MAX_STAFF;
+}
+$('#staffTable').addEventListener('input', e=>{
+  const el=e.target; if(el.dataset.i==null) return; const s=state.staff[+el.dataset.i]; const f=el.dataset.f;
+  if (f==='active') s.active = el.checked; else if (f==='fixedOff') s.fixedOff = +el.value; else if (f==='wage') s.wage = el.value===''?'':+el.value; else s[f] = el.value;
+  if (f==='name') renderLeaves();
+  changed();
+});
+$('#staffTable').addEventListener('click', e=>{ const b=e.target.closest('[data-del]'); if(!b) return; state.staff.splice(+b.dataset.del,1); renderStaff(); renderLeaves(); changed(); });
+$('#stAdd').addEventListener('click', ()=>{ if(state.staff.length>=MAX_STAFF) return; state.staff.push({name:'',role:'J',fixedOff:0,wage:'',active:true,note:''}); renderStaff(); changed(); });
+
+/* ---------------- izinler */
+function renderLeaves(){
+  const names = state.staff.map(s=>s.name).filter(n=>n && n.trim());
+  const types = state.leaveTypes.filter(t=>t.code);
+  const rows = state.leaves.map((l,i)=>{
+    const known = names.some(n=>n.trim().toLocaleLowerCase('tr-TR')===String(l.name||'').trim().toLocaleLowerCase('tr-TR'));
+    const opts = (known||!l.name ? '' : `<option selected>${esc(l.name)}</option>`) + `<option value="">—</option>` + names.map(n=>`<option ${n===l.name?'selected':''}>${esc(n)}</option>`).join('');
+    let days = ''; if (l.start && l.end) { const d = ODEEngine.isoToDay(l.end)-ODEEngine.isoToDay(l.start)+1; days = d>0?d:'⚠'; }
+    return `<tr><td class="c" style="width:40px">${i+1}</td>
+      <td style="width:230px"><select data-i="${i}" data-f="name" ${known||!l.name?'':'style="border-color:#d33"'}>${opts}</select></td>
+      <td style="width:220px"><select data-i="${i}" data-f="code"><option value="">—</option>${types.map(t=>`<option value="${esc(t.code)}" ${t.code===l.code?'selected':''}>${esc(t.code)} - ${esc(t.name)}</option>`).join('')}</select></td>
+      <td style="width:150px"><input type="date" data-i="${i}" data-f="start" value="${esc(l.start)}"></td>
+      <td style="width:150px"><input type="date" data-i="${i}" data-f="end" value="${esc(l.end)}"></td>
+      <td class="c" style="width:50px">${days}</td>
+      <td><input type="text" data-i="${i}" data-f="note" value="${esc(l.note||'')}"></td>
+      <td class="c noprint" style="width:40px"><button class="btn sm del" data-del="${i}" title="Sil">✕</button></td></tr>`;
+  }).join('');
+  $('#leaveTable').innerHTML = `<thead><tr><th>No</th><th>Personel</th><th>İzin türü</th><th>Başlangıç</th><th>Bitiş</th><th>Gün</th><th>Açıklama</th><th class="noprint"></th></tr></thead><tbody>${rows||'<tr><td colspan="8" class="c muted">Kayıt yok</td></tr>'}</tbody>`;
+  $('#lvAdd').disabled = state.leaves.length >= MAX_LEAVES;
+}
+$('#leaveTable').addEventListener('change', e=>{ const el=e.target; if(el.dataset.i==null) return; state.leaves[+el.dataset.i][el.dataset.f] = el.value; if(el.dataset.f!=='note') renderLeaves(); changed(); });
+$('#leaveTable').addEventListener('click', e=>{ const b=e.target.closest('[data-del]'); if(!b) return; state.leaves.splice(+b.dataset.del,1); renderLeaves(); changed(); });
+$('#lvAdd').addEventListener('click', ()=>{
+  const P = ODEEngine.periodInfo(toCfg(state)); const s = ODEEngine.dayToIso(P.p0);
+  state.leaves.push({name:'',code:(state.leaveTypes[0]||{}).code||'',start:s,end:s,note:''}); renderLeaves(); changed();
+});
+
+/* ---------------- tatiller */
+function renderHol(){
+  const order = state.holidays.map((h,i)=>i).sort((a,b)=>String(state.holidays[a].date).localeCompare(String(state.holidays[b].date)));
+  const rows = order.map(i=>{ const h = state.holidays[i]; return `<tr>
+    <td style="width:160px"><input type="date" data-i="${i}" data-f="date" value="${esc(h.date)}"></td>
+    <td class="c" style="width:100px">${h.date?DAYS[wdOfIso(h.date)]:''}</td>
+    <td><input type="text" data-i="${i}" data-f="name" value="${esc(h.name)}"></td>
+    <td style="width:230px"><select data-i="${i}" data-f="type"><option value="TAM" ${h.type==='TAM'?'selected':''}>Tam gün</option><option value="YARIM" ${h.type==='YARIM'?'selected':''}>Yarım gün (13:00 sonrası)</option></select></td>
+    <td class="c noprint" style="width:40px"><button class="btn sm del" data-del="${i}" title="Sil">✕</button></td></tr>`; }).join('');
+  $('#holTable').innerHTML = `<thead><tr><th>Tarih</th><th>Gün</th><th>Tatil adı</th><th>Tür</th><th class="noprint"></th></tr></thead><tbody>${rows}</tbody>`;
+}
+$('#holTable').addEventListener('change', e=>{ const el=e.target; if(el.dataset.i==null) return; state.holidays[+el.dataset.i][el.dataset.f] = el.value; if(el.dataset.f==='date') renderHol(); changed(); });
+$('#holTable').addEventListener('click', e=>{ const b=e.target.closest('[data-del]'); if(!b) return; state.holidays.splice(+b.dataset.del,1); renderHol(); changed(); });
+$('#hoAdd').addEventListener('click', ()=>{ state.holidays.push({date:'',name:'Yeni tatil',type:'TAM'}); renderHol(); changed(); });
+
+/* ---------------- desen tablosu (optimizasyon) */
+function renderPat(){
+  const rows = state.optPatterns.map((p,i)=>`<tr><td class="c">${i+1}</td><td class="c"><input type="number" min="1" max="6" data-i="${i}" data-f="0" value="${p[0]}"></td><td class="c"><input type="number" min="1" max="6" data-i="${i}" data-f="1" value="${p[1]}"></td><td class="c"><b>${p[0]}+${p[1]}</b></td></tr>`).join('');
+  $('#patTable').innerHTML = `<thead><tr><th>No</th><th>Çalışma günü</th><th>İzin günü</th><th>Şekil</th></tr></thead><tbody>${rows}</tbody>`;
+}
+$('#patTable').addEventListener('change', e=>{ const el=e.target; if(el.dataset.i==null) return; let v = Math.min(6,Math.max(1,Math.round(+el.value||1))); state.optPatterns[+el.dataset.i][+el.dataset.f] = v; renderPat(); changed(); });
+
+/* ---------------- tooltip */
+const tip = $('#tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.display='block'; moveTip(ev); }
+function moveTip(ev){ const w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX+14, y = ev.clientY+14; if (x+w > innerWidth-8) x = ev.clientX-w-14; if (y+h > innerHeight-8) y = ev.clientY-h-14; tip.style.left = x+'px'; tip.style.top = y+'px'; }
+function hideTip(){ tip.style.display='none'; }
+
+/* ---------------- çıktılar */
+function codeInfo(code){
+  if (CODE[code]) return CODE[code];
+  const lt = state.leaveTypes.find(t=>t.code===code);
+  return {l:code, c:LEAVE_CLS[code]||'c-lv', d: lt ? lt.name + (lt.deduct?' (maaştan düşer)':'') : code};
+}
+function periodLabel(){
+  const P = R.P; const s = ODEEngine.dayToIso(P.p0), e = ODEEngine.dayToIso(P.p0+P.D-1);
+  return state.period.type==='HAFTA' ? `Haftalık plan: ${fmtDate(s)} – ${fmtDate(e)}` : `Aylık plan: ${MONTHS[state.period.month-1]} ${state.period.year}`;
+}
+function renderOutputs(){
+  const T = R.tot;
+  $('#hdrPeriod').textContent = `${periodLabel()}   |   Vardiya şekli: ${toCfg(state).pattern.w}+${toCfg(state).pattern.r}   |   Personel: ${T.headcount} kişi`;
+  // KPI
+  const k = [
+    ['Toplam maliyet (birim)', nf1(T.total), `Personel: ${T.headcount} kişi`],
+    ['Baz ücretler', nf1(T.base), `${state.baseHours} saat × saat ücreti`],
+    ['Fazla mesai ücreti', nf1(T.otCost), `${nf1(T.otH)} saat fazla mesai`],
+    ['Tatil mesai ücreti', nf1(T.holCost), `${nf1(T.holH)} saat tatil mesaisi`],
+    ['Karşılanamayan saat', nf1(T.unmet), T.unmet>0?'⚠ Ek personel / yedek gerekli':'✓ Tüm vardiyalar karşılandı', T.unmet>0],
+    ['12 saatlik vardiya', String(T.n12), T.noRest>0?`⚠ ${T.noRest} izinsiz hafta`:'✓ Haftalık izinler tamam', T.noRest>0]
+  ];
+  $('#kpis').innerHTML = k.map(x=>`<div class="kpi ${x[3]?'alert':''}"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]}</div></div>`).join('');
+  $('#costKpis').innerHTML = $('#kpis').innerHTML;
+  const warns = [];
+  if (T.headcount===0) warns.push('Geçerli personel yok: Personel sekmesinde ad, görev ve aktif bilgisini girin.');
+  if (T.unmet>0) warns.push(`Dönemde <b>${nf1(T.unmet)} saat</b> vardiya karşılanamıyor (kırmızı günler). Yedek personel ekleyin veya izinleri kaydırın.`);
+  const unknown = state.leaves.filter(l=>l.name && !state.staff.some(s=>s.name && s.name.trim().toLocaleLowerCase('tr-TR')===l.name.trim().toLocaleLowerCase('tr-TR')));
+  if (unknown.length) warns.push(`${unknown.length} izin kaydındaki personel adı listede yok; bu izinler dikkate alınmıyor.`);
+  if (+state.pattern.w>6) warns.push('Çalışma günü 6’dan fazla olamaz (haftalık izin zorunlu); 6 olarak hesaplandı.');
+  if (state.staff.length>MAX_STAFF) warns.push(`En fazla ${MAX_STAFF} personel hesaba katılır.`);
+  $('#dashWarn').innerHTML = warns.map(w=>`<div class="warnbox">⚠ ${w}</div>`).join('');
+  $('#schedWarn').innerHTML = $('#dashWarn').innerHTML;
+  renderReco(); renderSched(); renderCost(); renderOpt();
+}
+
+function recoHtml(){
+  const b = OPT.best; const T = R.tot;
+  if (!b) return '<div class="warnbox">⚠ Denenen senaryoların hiçbiri ihtiyacı tam karşılamıyor. Kişi sayısı aralığını artırmak için ihtiyaçları ve vardiya şekillerini kontrol edin.</div>';
+  const cur = `${T.headcount} kişi / ${toCfg(state).pattern.w}+${toCfg(state).pattern.r}`;
+  const diff = T.total - b.tot.total;
+  return `<div class="reco">
+    <div>En düşük toplam maliyet</div><div class="big"><span class="hl">${nf(b.tot.total)}</span></div>
+    <div>Önerilen kadro</div><div class="big"><span class="hl">${b.N} kişi • ${b.label}</span></div>
+    <div>Öneri dağılımı</div><div>Baz ${nf(b.tot.base)} + fazla mesai ${nf(b.tot.otCost)} (${nf1(b.tot.otH)} sa) + tatil ${nf(b.tot.holCost)}</div>
+    <div>Mevcut plan (izinler dahil)</div><div>${nf(T.total)} <span class="muted">(${cur})</span></div>
+    <div>Mevcut plan – öneri farkı</div><div><b>${nf(diff)}</b> ${diff>0.005?'<span class="muted">(öneri daha ucuz)</span>':''}</div>
+  </div>`;
+}
+function renderReco(){ $('#dashReco').innerHTML = recoHtml(); $('#optReco').innerHTML = recoHtml(); }
+
+function renderSched(){
+  const P = R.P, W = ODEEngine.WARM, D = P.D;
+  const days = R.days.slice(W, W+D);
+  const holName = t => { const h = state.holidays.find(x=>x.date && ODEEngine.isoToDay(x.date)===t); return h ? h.name : ''; };
+  let h1 = '<tr><th class="nm">Gün</th><th class="rl"></th>', h2 = '<tr><th class="nm">Tarih</th><th class="rl"></th>', h3 = '<tr><th class="nm">Gün adı</th><th class="rl"></th>', h4 = '<tr><th class="nm">Ad Soyad</th><th class="rl">Görev</th>';
+  days.forEach((d,i)=>{
+    const cls = d.hol===2?'hol':d.hol===1?'arf':(d.wd===6?'sun':'');
+    const ti = d.hol ? ` title="${esc(holName(d.t))}${d.hol===1?' (13:00 sonrası)':''}"` : '';
+    h1 += `<th class="${cls}"${ti}>${i+1}</th>`; h2 += `<th class="${cls}"${ti}>${d.iso.slice(8,10)}.${d.iso.slice(5,7)}</th>`; h3 += `<th class="${cls}"${ti}>${DSH[d.wd]}</th>`;
+    h4 += `<th class="${cls}"${ti}>${d.hol===2?'Tatil':d.hol===1?'Arife':''}</th>`;
+  });
+  const sumH = ['Çalışılan saat','Fazla mesai saati','Tatil mesaisi saati','12 saatlik vardiya','İzin günü','Toplam maliyet'];
+  h1 += `<th colspan="6"></th></tr>`; h2 += `<th colspan="6"></th></tr>`; h3 += `<th colspan="6"></th></tr>`;
+  h4 += sumH.map(x=>`<th style="white-space:normal;min-width:58px;font-size:10.5px">${x}</th>`).join('') + '</tr>';
+  let body = '';
+  R.roster.forEach((p,i)=>{
+    if (!p.valid) return;
+    const pr = R.persons[i];
+    body += `<tr><td class="nm">${esc(p.name)}</td><td class="rl">${p.role}</td>`;
+    for (let j=W;j<W+D;j++){ const c = R.CODE[i][j]; const ci = codeInfo(c); body += `<td class="d ${ci.c}" data-p="${i}" data-j="${j}">${esc(ci.l)}</td>`; }
+    body += `<td class="sum">${nf1(pr.net)}</td><td class="sum">${nf1(pr.ot)}</td><td class="sum">${nf1(pr.hol)}</td><td class="sum">${pr.n12}</td><td class="sum">${pr.leaveDays}</td><td class="sum"><b>${nf(pr.total)}</b></td></tr>`;
+  });
+  const req = toCfg(state).req;
+  const covRow = (lbl, fn, short) => `<tr class="cov"><td class="nm">${lbl}</td><td class="rl"></td>` + days.map((d,k)=>{ const j=W+k; const v = fn(j,d); const s = short(j,d,v); return `<td class="${s}">${v}</td>`; }).join('') + `<td colspan="6"></td></tr>`;
+  body += covRow(`00-08 atanan (ihtiyaç ${req.A})`, j=>R.gaps[j].cnt.A, (j,d,v)=>v<d.req.A?'short':'');
+  body += covRow(`08-16 atanan (ihtiyaç ${req.B})`, j=>R.gaps[j].cnt.B, (j,d,v)=>v<d.req.B?'short':'');
+  body += covRow(`16-24 atanan (ihtiyaç ${req.C})`, j=>R.gaps[j].cnt.C, (j,d,v)=>v<d.req.C?'short':'');
+  if (req.G>0) body += covRow(`Gündüz atanan (ihtiyaç ${req.G})`, j=>R.gaps[j].cnt.G, (j,d,v)=>v<d.req.G?'short':'');
+  body += covRow('12 saatle kapatılan eksik', j=>R.gaps[j].gA+R.gaps[j].gBG+R.gaps[j].gC, ()=> '');
+  body += covRow('Karşılanamayan saat', j=>R.unmet[j], (j,d,v)=>v>0?'unmet':'');
+  $('#schedWrap').innerHTML = `<table class="sched"><thead>${h1}${h2}${h3}${h4}</thead><tbody>${body}</tbody></table>`;
+  $('#schedInfo').textContent = `${periodLabel()}  •  Vardiya şekli ${toCfg(state).pattern.w}+${toCfg(state).pattern.r}  •  İhtiyaç 00-08: ${req.A}, 08-16: ${req.B}, 16-24: ${req.C}, gündüz: ${req.G}`;
+  const leg = ['A','B','C','G','A+','C-','C+','B-','B+','A-','HT','RT','Y'].map(c=>[CODE[c].l,CODE[c].c,CODE[c].d]).concat(state.leaveTypes.filter(t=>t.code).map(t=>[t.code, LEAVE_CLS[t.code]||'c-lv', t.name]));
+  $('#legend').innerHTML = leg.map(x=>`<div><span class="k ${x[1]}">${esc(x[0])}</span>${esc(x[2])}</div>`).join('');
+}
+$('#schedWrap').addEventListener('mouseover', e=>{
+  const td = e.target.closest('td.d'); if (!td) { hideTip(); return; }
+  const i = +td.dataset.p, j = +td.dataset.j; const p = R.roster[i], d = R.days[j]; const c = R.CODE[i][j]; const ci = codeInfo(c);
+  const hrs = R.GROSS[i][j];
+  showTip(`<b>${esc(p.name)}</b><br>${fmtDate(d.iso)} ${DAYS[d.wd]}${d.hol? ' • <span class="badtxt">'+(d.hol===2?'Resmi tatil':'Arife')+'</span>':''}<br>${esc(ci.l)} – ${esc(ci.d)}<br><span class="muted">Bu takvim gününe düşen çalışma: ${nf1(hrs)} saat${R.HOLN[i][j]>0?' (tatil: '+nf1(R.HOLN[i][j])+' sa)':''}</span>`, e);
+});
+$('#schedWrap').addEventListener('mousemove', e=>{ if (tip.style.display==='block') moveTip(e); });
+$('#schedWrap').addEventListener('mouseleave', hideTip);
+
+function renderCost(){
+  const rows = R.persons.map((p,i)=>{
+    if (!p.valid) return '';
+    const w = [];
+    if (p.ot*365/R.P.D > 270) w.push('Yıllık 270 saat fazla mesai sınırı aşılabilir');
+    if (p.noRest>0) w.push('İzinsiz hafta var');
+    if (p.maxWeek>66) w.push('Haftalık 66 saati aşan çalışma');
+    return `<tr><td class="c">${p.idx}</td><td style="white-space:nowrap">${esc(p.name)}</td><td class="c">${p.role}</td><td class="n">${nf(p.wage)}</td><td class="n">${nf1(p.net)}</td><td class="n">${nf1(p.nh)}</td><td class="n">${nf1(p.ot)}</td><td class="n">${nf1(p.hol)}</td><td class="n">${p.leaveDays}</td><td class="n">${p.deductDays}</td><td class="n">${nf(p.base)}</td><td class="n">${nf(p.otCost)}</td><td class="n">${nf(p.holCost)}</td><td class="n"><b>${nf(p.total)}</b></td><td class="n">${nf1(p.maxWeek)}</td><td class="n">${p.n12}</td><td class="badtxt" style="font-size:12px">${w.map(x=>'⚠ '+x).join('<br>')}</td></tr>`;
+  }).join('');
+  const T = R.tot; const v = R.persons.filter(p=>p.valid);
+  const S = f => v.reduce((s,p)=>s+f(p),0);
+  const tot = `<tr class="tot"><td></td><td>TOPLAM</td><td></td><td></td><td class="n">${nf1(S(p=>p.net))}</td><td class="n">${nf1(S(p=>p.nh))}</td><td class="n">${nf1(T.otH)}</td><td class="n">${nf1(T.holH)}</td><td class="n">${S(p=>p.leaveDays)}</td><td class="n">${S(p=>p.deductDays)}</td><td class="n">${nf(T.base)}</td><td class="n">${nf(T.otCost)}</td><td class="n">${nf(T.holCost)}</td><td class="n">${nf(T.total)}</td><td class="n">${nf1(T.maxWeek)}</td><td class="n">${T.n12}</td><td></td></tr>`;
+  $('#costTable').innerHTML = `<thead><tr><th>No</th><th>Ad Soyad</th><th>Görev</th><th>Saat ücreti</th><th>Çalışılan saat (net)</th><th>Normal saat</th><th>Fazla mesai saati</th><th>Tatil mesaisi saati</th><th>İzin günü</th><th>Ücretsiz izin günü</th><th>Baz ücret</th><th>Fazla mesai ücreti</th><th>Tatil mesai ücreti</th><th>Toplam maliyet</th><th>Haftalık en yüksek saat</th><th>12 saatlik vardiya</th><th>Uyarılar</th></tr></thead><tbody>${rows}${tot}</tbody>`;
+  drawHBars($('#costChart'), v.map(p=>({label:p.name, parts:[p.base,p.otCost,p.holCost], sub:`${nf1(p.ot)} sa FM • ${nf1(p.hol)} sa tatil`})));
+}
+
+/* ---------------- grafikler (SVG) */
+const SER = [['Baz ücret','var(--s1)','#257de0'],['Fazla mesai','var(--s2)','#f47230'],['Tatil mesaisi','var(--s3)','#00b894']];
+function niceMax(v){ if (v<=0) return 1; const e = Math.pow(10, Math.floor(Math.log10(v))); const f = v/e; const n = f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10; return n*e; }
+function legendHtml(){ return `<div class="lg">${SER.map(s=>`<span><i style="background:${s[2]}"></i>${s[0]}</span>`).join('')}</div>`; }
+function tipBody(title, parts, extra){
+  const tot = parts.reduce((a,b)=>a+b,0);
+  return `<b>${esc(title)}</b>${extra?'<br><span class="muted">'+esc(extra)+'</span>':''}` + SER.map((s,i)=>`<div class="row"><span><i style="background:${s[2]}"></i>${s[0]}</span><b>${nf(parts[i])}</b></div>`).join('') + `<div class="row" style="border-top:1px solid #eee;margin-top:3px;padding-top:3px"><span>Toplam</span><b>${nf(tot)}</b></div>`;
+}
+function drawColumns(el, items, bestIdx){
+  const Wd = 560, Hd = 280, m = {l:52,r:10,t:24,b:40};
+  const iw = Wd-m.l-m.r, ih = Hd-m.t-m.b;
+  const maxV = niceMax(Math.max(1,...items.map(x=>x.parts.reduce((a,b)=>a+b,0))));
+  const n = items.length, slot = iw/Math.max(1,n), bw = Math.min(64, slot*0.55);
+  const y = v => m.t + ih - v/maxV*ih;
+  let s = `<svg viewBox="0 0 ${Wd} ${Hd}" style="max-width:${Math.round(Wd*1.3)}px" role="img" aria-label="Kişi sayısına göre toplam maliyet">`;
+  for (let k=0;k<=4;k++){ const v = maxV*k/4; s += `<line class="gl" x1="${m.l}" x2="${Wd-m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${nf(v,0)}</text>`; }
+  s += `<line class="ax" x1="${m.l}" x2="${Wd-m.r}" y1="${y(0)}" y2="${y(0)}"/>`;
+  items.forEach((it,i)=>{
+    const cx = m.l + slot*i + slot/2, x = cx - bw/2; let acc = 0; const tot = it.parts.reduce((a,b)=>a+b,0);
+    const segs = it.parts.map((v,k)=>({v,k})).filter(q=>q.v>0);
+    segs.forEach((q,si)=>{
+      const y0 = y(acc), y1 = y(acc+q.v); acc += q.v; const top = si===segs.length-1;
+      const hgt = Math.max(0, y0-y1-(si>0?2:0));
+      const yy = y1;
+      if (top && hgt>4) s += `<path d="M${x},${yy+hgt} V${yy+4} Q${x},${yy} ${x+4},${yy} H${x+bw-4} Q${x+bw},${yy} ${x+bw},${yy+4} V${yy+hgt} Z" fill="${SER[q.k][2]}"/>`;
+      else s += `<rect x="${x}" y="${yy}" width="${bw}" height="${hgt}" fill="${SER[q.k][2]}"/>`;
+    });
+    if (tot>0) s += `<text class="lbl" x="${cx}" y="${y(tot)-6}" text-anchor="middle">${nf(tot,0)}</text>`;
+    s += `<text x="${cx}" y="${Hd-m.b+16}" text-anchor="middle" ${i===bestIdx?'style="font-weight:700;fill:#191919"':''}>${esc(it.label)}</text>`;
+    if (it.sub) s += `<text x="${cx}" y="${Hd-m.b+30}" text-anchor="middle" ${i===bestIdx?'style="font-weight:700;fill:#006c10"':''}>${esc(it.sub)}</text>`;
+    s += `<rect x="${m.l+slot*i}" y="${m.t}" width="${slot}" height="${ih}" fill="transparent" data-i="${i}"/>`;
+  });
+  s += '</svg>';
+  el.innerHTML = legendHtml() + s;
+  const svg = el.querySelector('svg');
+  svg.addEventListener('mousemove', e=>{ const r = e.target.closest('rect[data-i]'); if(!r){hideTip();return;} const it = items[+r.dataset.i]; showTip(tipBody(it.label, it.parts, it.tip), e); });
+  svg.addEventListener('mouseleave', hideTip);
+}
+function drawHBars(el, items){
+  const Wd = 760, rowH = 28, m = {l:170,r:70,t:6,b:24};
+  const Hd = m.t + m.b + rowH*Math.max(1,items.length);
+  const iw = Wd-m.l-m.r;
+  const maxV = niceMax(Math.max(1,...items.map(x=>x.parts.reduce((a,b)=>a+b,0))));
+  const xs = v => m.l + v/maxV*iw;
+  let s = `<svg viewBox="0 0 ${Wd} ${Hd}" style="max-width:${Wd}px" role="img" aria-label="Kişi bazında maliyet">`;
+  for (let k=0;k<=4;k++){ const v=maxV*k/4; s += `<line class="gl" x1="${xs(v)}" x2="${xs(v)}" y1="${m.t}" y2="${Hd-m.b}"/><text x="${xs(v)}" y="${Hd-m.b+14}" text-anchor="middle">${nf(v,0)}</text>`; }
+  s += `<line class="ax" x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${Hd-m.b}"/>`;
+  items.forEach((it,i)=>{
+    const yy = m.t + rowH*i + 6, bh = rowH-12; let acc = 0; const tot = it.parts.reduce((a,b)=>a+b,0);
+    s += `<text x="${m.l-8}" y="${yy+bh/2+4}" text-anchor="end" style="fill:#191919">${esc(it.label.length>24?it.label.slice(0,23)+'…':it.label)}</text>`;
+    const segs = it.parts.map((v,k)=>({v,k})).filter(q=>q.v>0);
+    segs.forEach((q,si)=>{ const x0 = xs(acc)+(si>0?2:0), x1 = xs(acc+q.v); acc += q.v; s += `<rect x="${x0}" y="${yy}" width="${Math.max(0,x1-x0)}" height="${bh}" rx="${si===segs.length-1?3:0}" fill="${SER[q.k][2]}"/>`; });
+    s += `<text class="lbl" x="${xs(tot)+6}" y="${yy+bh/2+4}">${nf(tot,1)}</text>`;
+    s += `<rect x="0" y="${m.t+rowH*i}" width="${Wd}" height="${rowH}" fill="transparent" data-i="${i}"/>`;
+  });
+  s += '</svg>';
+  el.innerHTML = legendHtml() + s;
+  const svg = el.querySelector('svg');
+  svg.addEventListener('mousemove', e=>{ const r = e.target.closest('rect[data-i]'); if(!r){hideTip();return;} const it = items[+r.dataset.i]; showTip(tipBody(it.label, it.parts, it.sub), e); });
+  svg.addEventListener('mouseleave', hideTip);
+}
+
+function bestPerN(){
+  const Ns = [...new Set(OPT.rows.map(r=>r.N))];
+  return Ns.map(N=>{ let b=null; OPT.rows.filter(r=>r.N===N && r.feasible).forEach(r=>{ if(!b || r.tot.total < b.tot.total-1e-9) b=r; }); return {N, b}; });
+}
+function renderOpt(){
+  renderPat();
+  const pats = (state.optPatterns||[]).map(p=>p[0]+'+'+p[1]);
+  const Ns = [...new Set(OPT.rows.map(r=>r.N))];
+  const feas = OPT.rows.filter(r=>r.feasible).map(r=>r.tot.total);
+  const lo = Math.min(...feas), hi = Math.max(...feas);
+  const heatColor = v => { if (!isFinite(lo) || hi-lo<1e-9) return '#cfe8d5'; const t=(v-lo)/(hi-lo); const a=[99,190,123], b=[255,235,132], c=[248,105,107]; const mix=(p,q,u)=>p.map((x,i)=>Math.round(x+(q[i]-x)*u)); const col = t<0.5?mix(a,b,t*2):mix(b,c,(t-0.5)*2); return `rgb(${col.join(',')})`; };
+  let h = `<thead><tr><th>Kişi \\ Şekil</th>${pats.map(p=>`<th>${p}</th>`).join('')}</tr></thead><tbody>`;
+  Ns.forEach(N=>{
+    h += `<tr><td class="c"><b>${N}</b></td>`;
+    OPT.rows.filter(r=>r.N===N).forEach(r=>{
+      const best = OPT.best && r===OPT.best;
+      h += r.feasible ? `<td class="v ${best?'best':''}" style="background:${heatColor(r.tot.total)}" title="${N} kişi, ${r.label}: baz ${nf(r.tot.base)} + FM ${nf(r.tot.otCost)} + tatil ${nf(r.tot.holCost)}">${nf1(r.tot.total)}</td>` : `<td class="no" title="${nf1(r.tot.unmet)} saat karşılanamıyor">Yetersiz</td>`;
+    });
+    h += '</tr>';
+  });
+  $('#heat').innerHTML = h + '</tbody>';
+  const bp = bestPerN();
+  const items = bp.map(x=>({label:`${x.N} kişi`, sub: x.b ? x.b.label : 'yetersiz', parts: x.b ? [x.b.tot.base, x.b.tot.otCost, x.b.tot.holCost] : [0,0,0], tip: x.b ? `${x.b.label} • ${nf1(x.b.tot.otH)} sa fazla mesai` : 'İhtiyaç karşılanamıyor'}));
+  const bestIdx = OPT.best ? bp.findIndex(x=>x.N===OPT.best.N) : -1;
+  drawColumns($('#optChart'), items, bestIdx);
+  drawColumns($('#dashChart'), items, bestIdx);
+  // tüm senaryolar
+  const ranked = OPT.rows.filter(r=>r.feasible).slice().sort((a,b)=>a.tot.total-b.tot.total);
+  const rank = r => r.feasible ? ranked.filter(x=>x.tot.total < r.tot.total-1e-9).length+1 : '';
+  const rows = OPT.rows.map((r,i)=>`<tr ${OPT.best===r?'style="background:#e2efda"':''}><td class="c">${i+1}</td><td class="c">${r.N}</td><td class="c"><b>${r.label}</b></td><td class="n"><b>${nf(r.tot.total)}</b></td><td class="n">${nf(r.tot.base)}</td><td class="n">${nf1(r.tot.otH)}</td><td class="n">${nf(r.tot.otCost)}</td><td class="n">${nf1(r.tot.holH)}</td><td class="n">${nf(r.tot.holCost)}</td><td class="n">${nf1(r.tot.unmet)}</td><td class="n">${nf1(r.tot.maxWeek)}</td><td class="c">${r.feasible?'<span class="ok">✓ Uygun</span>':'<span class="badtxt">⚠ Yetersiz kadro</span>'}</td><td class="c">${rank(r)===1?'<b class="ok">1 ★</b>':rank(r)}</td></tr>`).join('');
+  $('#optTable').innerHTML = `<thead><tr><th>Senaryo</th><th>Kişi sayısı</th><th>Vardiya şekli</th><th>Toplam maliyet</th><th>Baz ücret</th><th>Fazla mesai saati</th><th>Fazla mesai ücreti</th><th>Tatil mesaisi saati</th><th>Tatil mesai ücreti</th><th>Karşılanamayan saat</th><th>Haftalık en yüksek saat</th><th>Durum</th><th>Sıra</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+/* ---------------- kaydet / yükle */
+function download(name, blob){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function fileStamp(){ return state.period.type==='HAFTA' ? 'Hafta_'+state.period.weekStart : state.period.year+'_'+String(state.period.month).padStart(2,'0'); }
+$('#bSave').addEventListener('click', ()=> download(`ODE_FazlaMesai_${fileStamp()}.json`, new Blob([JSON.stringify(state,null,1)],{type:'application/json'})));
+$('#bLoad').addEventListener('click', ()=> $('#fLoad').click());
+$('#fLoad').addEventListener('change', e=>{
+  const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => { try { const s = JSON.parse(rd.result); if (!s.period || !s.staff) throw new Error('format'); state = Object.assign(defaultState(), s); save(); initAll(); alert('Veriler yüklendi.'); } catch(err){ alert('Dosya okunamadı: geçerli bir ODE Fazla Mesai JSON dosyası seçin.'); } };
+  rd.readAsText(f, 'utf-8'); e.target.value = '';
+});
+$('#bReset').addEventListener('click', ()=>{ if (confirm('Tüm girişler silinip örnek verilere dönülsün mü?')) { state = defaultState(); save(); initAll(); } });
+$('#bPrint').addEventListener('click', ()=> window.print());
+
+/* ---------------- Excel (xlsx) dışa aktarım – kütüphanesiz */
+const CRC_T = (()=>{ const t = new Uint32Array(256); for (let n=0;n<256;n++){ let c=n; for (let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u8){ let c = 0xFFFFFFFF; for (let i=0;i<u8.length;i++) c = CRC_T[(c^u8[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipStore(files){
+  const enc = new TextEncoder(); const parts = []; const central = []; let off = 0;
+  files.forEach(f=>{
+    const name = enc.encode(f.name), data = typeof f.data==='string' ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(8,0,true); lh.setUint16(10,0,true); lh.setUint16(12,0x21,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,data.length,true); lh.setUint32(22,data.length,true); lh.setUint16(26,name.length,true); lh.setUint16(28,0,true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true); ch.setUint16(10,0,true); ch.setUint16(12,0,true); ch.setUint16(14,0x21,true);
+    ch.setUint32(16,crc,true); ch.setUint32(20,data.length,true); ch.setUint32(24,data.length,true); ch.setUint16(28,name.length,true); ch.setUint16(30,0,true); ch.setUint16(32,0,true);
+    ch.setUint16(34,0,true); ch.setUint16(36,0,true); ch.setUint32(38,0,true); ch.setUint32(42,off,true);
+    central.push(new Uint8Array(ch.buffer), name);
+    off += 30 + name.length + data.length;
+  });
+  const cdSize = central.reduce((s,a)=>s+a.length,0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true); end.setUint32(12,cdSize,true); end.setUint32(16,off,true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const XS = (()=>{ // stil tanımları
+  const fills = ['FFFFFFFF','FF3A3A3A','FFFCBB30','FFDDEBF7','FFFFF2CC','FFE4DFEC','FFF8CBAD','FFE2EFDA','FFD9D9D9','FFFFC7CE','FFC6E0B4','FFFF9999','FFBDD7EE','FFFFE699','FFEDEDED','FFF2F2F2','FFC00000','FFFFC000'];
+  const fonts = [['FF1D1D1B',0,10],['FF1D1D1B',1,10],['FFFFFFFF',1,10],['FF1D1D1B',1,16],['FF833C0C',1,9],['FF1D1D1B',0,9],['FF808080',0,9],['FF404040',0,9],['FF9C0006',0,9],['FF375623',1,9],['FF780000',1,9],['FF1F4E79',1,9],['FF7F6000',1,9],['FF666666',0,10],['FFC00000',1,10]];
+  const st = {}; const xfs = [];
+  const add = (key, font, fill, numFmt, border, align) => { st[key] = xfs.length; xfs.push({font, fill, numFmt, border, align}); };
+  add('def',0,-1,0,0,''); add('b',1,-1,0,0,''); add('hdr',2,1,0,1,'center'); add('title',3,-1,0,0,''); add('txt',0,-1,0,1,''); add('txtc',0,-1,0,1,'center');
+  add('n1',0,-1,164,1,''); add('n2',0,-1,4,1,''); add('int',0,-1,1,1,'center'); add('tot',1,2,4,1,''); add('tot1',1,2,164,1,''); add('totT',1,2,0,1,''); add('note',13,-1,0,0,''); add('sec',1,2,0,0,'');
+  add('c-a',5,3,0,1,'center'); add('c-b',5,4,0,1,'center'); add('c-c',5,5,0,1,'center'); add('c-x',4,6,0,1,'center'); add('c-g',5,7,0,1,'center'); add('c-y',6,-1,0,1,'center');
+  add('c-ht',7,8,0,1,'center'); add('c-rt',8,9,0,1,'center'); add('c-yi',9,10,0,1,'center'); add('c-is',10,11,0,1,'center'); add('c-mi',11,12,0,1,'center'); add('c-ui',12,13,0,1,'center'); add('c-lv',7,14,0,1,'center');
+  add('hhol',2,16,0,1,'center'); add('harf',1,17,0,1,'center'); add('hsun',2,1,0,1,'center'); add('bad',14,-1,0,1,''); add('good',1,7,4,1,''); add('sum',0,15,164,1,'center');
+  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts>
+<fonts count="${fonts.length}">${fonts.map(f=>`<font>${f[1]?'<b/>':''}<sz val="${f[2]}"/><color rgb="${f[0]}"/><name val="Arial"/></font>`).join('')}</fonts>
+<fills count="${fills.length+2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fills.map(c=>`<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="${xfs.length}">${xfs.map(x=>`<xf numFmtId="${x.numFmt}" fontId="${x.font}" fillId="${x.fill<0?0:x.fill+2}" borderId="${x.border}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1"${x.align?' applyAlignment="1"><alignment horizontal="'+x.align+'" vertical="center" wrapText="1"/></xf>':'/>'}`).join('')}</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  return {st, xml};
+})();
+function colName(i){ let s=''; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+function xEsc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,''); }
+function sheetXml(sh){
+  const rows = sh.rows.map((r,ri)=>{
+    if (!r) return '';
+    const cells = r.map((c,ci)=>{
+      if (c==null || c==='') return '';
+      const o = (typeof c==='object') ? c : {v:c};
+      const ref = colName(ci)+(ri+1); const s = XS.st[o.s||(typeof o.v==='number'?'n2':'txt')]||0;
+      if (o.v==null || o.v==='') return `<c r="${ref}" s="${s}"/>`;
+      if (typeof o.v==='number' && isFinite(o.v)) return `<c r="${ref}" s="${s}"><v>${o.v}</v></c>`;
+      return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xEsc(o.v)}</t></is></c>`;
+    }).join('');
+    return `<row r="${ri+1}"${sh.heights&&sh.heights[ri]?` ht="${sh.heights[ri]}" customHeight="1"`:''}>${cells}</row>`;
+  }).join('');
+  const cols = sh.cols ? `<cols>${sh.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '';
+  const pane = sh.freeze ? `<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="${sh.freeze[0]}" ySplit="${sh.freeze[1]}" topLeftCell="${colName(sh.freeze[0])}${sh.freeze[1]+1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>` : `<sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>`;
+  const ps = sh.landscape ? `<pageSetup orientation="landscape" paperSize="9" fitToHeight="0"/>` : '';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${sh.landscape?'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>':''}${pane}${cols}<sheetData>${rows}</sheetData>${sh.landscape?'<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>':''}${ps}</worksheet>`;
+}
+function buildXlsx(sheets){
+  const files = [];
+  files.push({name:'[Content_Types].xml', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`});
+  files.push({name:'_rels/.rels', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`});
+  files.push({name:'xl/workbook.xml', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xEsc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`});
+  files.push({name:'xl/_rels/workbook.xml.rels', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`});
+  files.push({name:'xl/styles.xml', data:XS.xml});
+  sheets.forEach((s,i)=>files.push({name:`xl/worksheets/sheet${i+1}.xml`, data:sheetXml(s)}));
+  return zipStore(files);
+}
+function exportXlsx(){
+  const T = R.tot, W = ODEEngine.WARM, D = R.P.D; const cfg = toCfg(state);
+  const head = (t,sub) => [[{v:'ODE Fazla Mesai Optimizasyon Programı – '+t, s:'title'}],[{v:sub, s:'note'}],null];
+  // Özet
+  const oz = head('Özet', periodLabel()+'  |  Vardiya şekli '+cfg.pattern.w+'+'+cfg.pattern.r);
+  const kv = [['Personel sayısı',T.headcount,'int'],['Toplam baz ücret',T.base],['Fazla mesai saati',T.otH,'n1'],['Fazla mesai ücreti',T.otCost],['Tatil mesaisi saati',T.holH,'n1'],['Tatil mesai ücreti',T.holCost],['TOPLAM MALİYET',T.total,'tot'],['Karşılanamayan saat',T.unmet,'n1'],['12 saatlik vardiya sayısı',T.n12,'int']];
+  kv.forEach(x=>oz.push([{v:x[0],s:x[2]==='tot'?'totT':'txt'},{v:x[1],s:x[2]||'n2'}]));
+  oz.push(null); oz.push([{v:'Optimizasyon önerisi',s:'sec'},{v:'',s:'sec'}]);
+  if (OPT.best) { oz.push([{v:'Önerilen kadro',s:'txt'},{v:OPT.best.N+' kişi / '+OPT.best.label,s:'txt'}]); oz.push([{v:'En düşük toplam maliyet',s:'txt'},{v:OPT.best.tot.total,s:'good'}]); oz.push([{v:'Mevcut plan – öneri farkı',s:'txt'},{v:T.total-OPT.best.tot.total,s:'n2'}]); }
+  oz.push(null); oz.push([{v:'Parametreler',s:'sec'},{v:'',s:'sec'}]);
+  [['İhtiyaç 00-08 / 08-16 / 16-24 / gündüz', cfg.req.A+' / '+cfg.req.B+' / '+cfg.req.C+' / '+cfg.req.G],['Baz ücret saati',cfg.baseHours],['Normal saat ücreti',cfg.hourly],['Fazla mesai katsayısı',cfg.kOT],['Tatil katsayısı',cfg.kHol],['Haftalık normal süre',cfg.weekHours],['Fazla mesai yöntemi',METHODS[cfg.otMethod-1]],['Ara dinlenme 8s / 12s',cfg.mola8+' / '+cfg.mola12]].forEach(x=>oz.push([{v:x[0],s:'txt'},{v:x[1],s:typeof x[1]==='number'?'n2':'txt'}]));
+  // Çizelge
+  const days = R.days.slice(W, W+D);
+  const cz = head('Vardiya Çizelgesi', periodLabel());
+  const hr1 = [{v:'No',s:'hdr'},{v:'Ad Soyad',s:'hdr'},{v:'Görev',s:'hdr'}].concat(days.map((d,i)=>({v:(i+1)+'\n'+d.iso.slice(8,10)+'.'+d.iso.slice(5,7)+'\n'+DSH[d.wd]+(d.hol===2?'\nTatil':d.hol===1?'\nArife':''), s:d.hol===2?'hhol':d.hol===1?'harf':d.wd===6?'hsun':'hdr'}))).concat(['Çalışılan saat','Fazla mesai saati','Tatil mesaisi saati','12 saatlik vardiya','İzin günü','Toplam maliyet'].map(x=>({v:x,s:'hdr'})));
+  cz.push(hr1);
+  R.roster.forEach((p,i)=>{ if(!p.valid) return; const pr = R.persons[i];
+    const row = [{v:p.idx,s:'int'},{v:p.name,s:'txt'},{v:p.role,s:'txtc'}];
+    for (let j=W;j<W+D;j++){ const ci = codeInfo(R.CODE[i][j]); row.push({v:ci.l, s:ci.c}); }
+    row.push({v:pr.net,s:'sum'},{v:pr.ot,s:'sum'},{v:pr.hol,s:'sum'},{v:pr.n12,s:'int'},{v:pr.leaveDays,s:'int'},{v:pr.total,s:'n2'}); cz.push(row); });
+  cz.push(null);
+  const cov = (lbl, fn) => [{v:'',s:'def'},{v:lbl,s:'txt'},{v:'',s:'txt'}].concat(days.map((d,k)=>({v:fn(W+k), s:'int'})));
+  cz.push(cov('00-08 atanan', j=>R.gaps[j].cnt.A)); cz.push(cov('08-16 atanan', j=>R.gaps[j].cnt.B)); cz.push(cov('16-24 atanan', j=>R.gaps[j].cnt.C));
+  if (cfg.req.G>0) cz.push(cov('Gündüz atanan', j=>R.gaps[j].cnt.G));
+  cz.push(cov('Karşılanamayan saat', j=>R.unmet[j]));
+  cz.push(null); cz.push([null,{v:'Kodlar',s:'b'}]);
+  ['A','B','C','G','A+','C-','C+','B-','B+','A-','HT','RT','Y'].forEach(c=>cz.push([null,{v:CODE[c].l,s:CODE[c].c},{v:CODE[c].d,s:'def'}]));
+  state.leaveTypes.filter(t=>t.code).forEach(t=>cz.push([null,{v:t.code,s:LEAVE_CLS[t.code]||'c-lv'},{v:t.name,s:'def'}]));
+  const heights = []; heights[3] = 54;
+  // Maliyet
+  const ma = head('Maliyet', 'Toplam maliyet = baz ücretler + fazla mesai ücretleri + tatil mesai ücretleri');
+  ma.push(['No','Ad Soyad','Görev','Saat ücreti','Çalışılan saat','Normal saat','Fazla mesai saati','Tatil mesaisi saati','İzin günü','Ücretsiz izin günü','Baz ücret','Fazla mesai ücreti','Tatil mesai ücreti','Toplam maliyet','Haftalık en yüksek saat','12 saatlik vardiya'].map(x=>({v:x,s:'hdr'})));
+  R.persons.forEach(p=>{ if(!p.valid) return; ma.push([{v:p.idx,s:'int'},{v:p.name,s:'txt'},{v:p.role,s:'txtc'},{v:p.wage,s:'n2'},{v:p.net,s:'n1'},{v:p.nh,s:'n1'},{v:p.ot,s:'n1'},{v:p.hol,s:'n1'},{v:p.leaveDays,s:'int'},{v:p.deductDays,s:'int'},{v:p.base,s:'n2'},{v:p.otCost,s:'n2'},{v:p.holCost,s:'n2'},{v:p.total,s:'n2'},{v:p.maxWeek,s:'n1'},{v:p.n12,s:'int'}]); });
+  ma.push([{v:'',s:'totT'},{v:'TOPLAM',s:'totT'},{v:'',s:'totT'},{v:'',s:'totT'},{v:T.net,s:'tot1'},{v:R.persons.reduce((s,p)=>s+(p.valid?p.nh:0),0),s:'tot1'},{v:T.otH,s:'tot1'},{v:T.holH,s:'tot1'},{v:'',s:'totT'},{v:'',s:'totT'},{v:T.base,s:'tot'},{v:T.otCost,s:'tot'},{v:T.holCost,s:'tot'},{v:T.total,s:'tot'},{v:T.maxWeek,s:'tot1'},{v:T.n12,s:'totT'}]);
+  // Optimizasyon
+  const op = head('Optimizasyon', 'Senaryolar planlı izinler hariç; tatiller dahil');
+  op.push(['Senaryo','Kişi sayısı','Vardiya şekli','Toplam maliyet','Baz ücret','Fazla mesai saati','Fazla mesai ücreti','Tatil mesaisi saati','Tatil mesai ücreti','Karşılanamayan saat','Haftalık en yüksek saat','Durum'].map(x=>({v:x,s:'hdr'})));
+  OPT.rows.forEach((r,i)=>op.push([{v:i+1,s:'int'},{v:r.N,s:'int'},{v:r.label,s:'txtc'},{v:r.tot.total,s:OPT.best===r?'good':'n2'},{v:r.tot.base,s:'n2'},{v:r.tot.otH,s:'n1'},{v:r.tot.otCost,s:'n2'},{v:r.tot.holH,s:'n1'},{v:r.tot.holCost,s:'n2'},{v:r.tot.unmet,s:'n1'},{v:r.tot.maxWeek,s:'n1'},{v:r.feasible?'Uygun':'Yetersiz kadro',s:r.feasible?'txtc':'bad'}]));
+  const blob = buildXlsx([
+    {name:'Özet', rows:oz, cols:[34,26]},
+    {name:'Çizelge', rows:cz, cols:[5,24,7].concat(days.map(()=>6.5)).concat([9,9,9,9,8,11]), freeze:[3,4], landscape:true, heights},
+    {name:'Maliyet', rows:ma, cols:[5,24,7,9,10,10,10,10,8,9,12,12,12,13,10,9], freeze:[2,4]},
+    {name:'Optimizasyon', rows:op, cols:[9,10,11,13,12,11,12,11,12,12,12,15], freeze:[0,4]}
+  ]);
+  download(`ODE_FazlaMesai_Rapor_${fileStamp()}.xlsx`, blob);
+}
+$('#bXlsx').addEventListener('click', exportXlsx);
+
+/* ---------------- başlat */
+function initAll(){
+  if (!state.optPatterns) state.optPatterns = defaultState().optPatterns;
+  document.querySelectorAll('#t-param [data-k]').forEach(el=>{ const c = el.cloneNode(true); el.replaceWith(c); });
+  bindForm(); renderLT(); renderStaff(); renderLeaves(); renderHol(); renderPat(); recompute();
+  const hs = location.hash.slice(1); if (hs && document.getElementById('t-'+hs)) showTab(hs);
+}
+initAll();
+</script>
+</body>
+</html>
